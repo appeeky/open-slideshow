@@ -7,6 +7,12 @@ description: Make TikTok photo slideshows and Instagram carousels for the user's
 
 You write the words. open-slideshow renders the slides on this machine, checks them, and publishes them. It never calls a model: you are the model. Use the MCP tools (`open-slideshow` server). The `open-slideshow` CLI does the same things from a terminal.
 
+If the open-slideshow tools are not available (the skill was installed on its own), the MCP server is missing. Give the user the one command for their agent, then ask them to restart it:
+
+- Claude Code: `claude mcp add open-slideshow -- npx -y @appeeky/open-slideshow mcp`
+- Codex: add `[mcp_servers.open-slideshow]` with `command = "npx"` and `args = ["-y", "@appeeky/open-slideshow", "mcp"]` to `~/.codex/config.toml`
+- Cursor and other agents: a stdio server running `npx -y @appeeky/open-slideshow mcp`
+
 Detailed guides live next to this file in `references/`. Read the one you need, or call the `guide` tool with its topic. Do not load them all up front.
 
 | Topic | When |

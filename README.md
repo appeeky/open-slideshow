@@ -6,11 +6,23 @@ Make TikTok photo slideshows and Instagram carousels for your app with the codin
 
 Your agent writes the words. open-slideshow renders the slides on your machine, checks them, and gets them to your phone or your accounts. It never calls a model, needs no account, and costs nothing to run.
 
+And it learns what works for your app. Views and likes come back to each deck, so your agent sees which hooks, templates and posting times beat your usual post. It tests hooks against each other, turns a post that did well into part 2 or another language, puts your app's real screens in a phone, and finds the next idea in your comments and reviews.
+
+**Set up with skills**, in any agent that reads skills (Claude Code, Codex, Cursor and more):
+
+```sh
+npx skills add appeeky/open-slideshow
+```
+
+Then ask your agent: *"make a TikTok slideshow about how to fall asleep faster"*. The first time, it gives you the one command that adds open-slideshow's tools (the MCP server) to your agent.
+
+Or set up the skill and the tools in one go:
+
 ```sh
 npx @appeeky/open-slideshow agent claude     # or codex, cursor
 ```
 
-Then ask your agent: *"make a TikTok slideshow about how to fall asleep faster"*.
+More ways, including the Claude Code plugin, are under [Set up your agent](#set-up-your-agent).
 
 ## What it makes
 
