@@ -24,6 +24,15 @@ Every tool error says what went wrong. Most also say the fix. This list covers t
 | `deck x is already published` | Make a new deck. |
 | `not rendered yet` / `changed since it was rendered` / `render … is missing` | Call `deck_render`, look at the sheet again, then publish. |
 | `fix these first: …` | Lint errors block publishing. Fix them (`review.md`). |
+| `making a video needs ffmpeg` | The user installs ffmpeg (the message says how), or sets `FFMPEG_PATH`. Ask before installing anything. |
+| `ffmpeg failed: …` | Read the last lines. Usually a slide file is missing: render again. |
+| `wait N days before posting it again` / `was used before` | Reposts need 30 days and a hook people have not seen. |
+| `the translation has N slides` / `is a … in the original but …` | `deck_translate` needs every slide, in order, with the same kinds and list lengths. |
+| `each hook must be different` | Each `hook_test` hook must differ from the cover and from each other. |
+| `the series has N parts` | All parts exist. Start a new series, or ask the user. |
+| `no idea x` | `ideas_list` shows the ids. |
+| `no colours found` / `give the app's website` | Pass `url`, or set colours with `brand_set`. |
+| `no screenshots in this repo and no App Store id` | `image_import` a screenshot the user sends, or set the App Store id. |
 
 ## Images
 

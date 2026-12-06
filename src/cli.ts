@@ -15,6 +15,15 @@ import { THEMES } from "./themes.js";
 import { TEMPLATES, shapeText } from "./templates.js";
 import { initWorkspace, listChannels, listDecks, loadDeck, openWorkspace, UserError, writeAtomic } from "./workspace.js";
 import { VERSION } from "./version.js";
+import { insights, recordResult, syncResults } from "./results.js";
+import { collectIdeas, readIdeas } from "./ideas.js";
+import { listSeries } from "./variants.js";
+import { brandKit } from "./brandkit.js";
+import { appScreenshots } from "./screenshots.js";
+import { renderVideo } from "./video.js";
+import { previewDeck } from "./preview.js";
+import { setImageLicense } from "./images.js";
+import { AppeekyClient } from "./publish.js";
 
 const HELP = `open-slideshow ${VERSION}: TikTok slideshows and Instagram carousels, written by your own agent, rendered here.
 
@@ -35,6 +44,16 @@ Usage: open-slideshow <command> [options]
   viral <topic> [--kind K] [--since S]  the most liked TikTok slideshows on a topic (Appeeky, $0.01)
   plan [--days N]                       next post times for enabled channels
   due                                   slots that need a deck now
+  preview <deck> [--gif]                a phone preview page (renders/preview.html), optionally a GIF
+  video <deck> [--seconds N] [--fade N] the slides as an MP4 for Reels and Shorts (needs ffmpeg)
+  screenshots                           import the app's screenshots for screenshot slides
+  brand-kit [url] [--apply]             brand colours, fonts and logo from the app's website
+  license <image-ref> <license>         record who may post an image (own, licensed, cc0, by-4.0, unknown…)
+  results sync                          bring in views and likes (Spec posts.jsonl or Appeeky)
+  results record <deck> --platform tiktok --views N [--likes N --comments N --shares N --saves N]
+  insights [--json]                     what worked: hooks, templates, themes, times, hook tests, reposts
+  ideas [collect] [--json]              the idea queue; collect fills it from reviews, comments, listing
+  series                                series and their parts
   publish <deck> --to export|photos|appeeky|postiz|spec-draft [--yes] [--again] [--out DIR] [--when ISO]
   publish --scheduled --to appeeky|postiz|spec-draft [--yes]
                                         every rendered deck with a time still ahead (for CI)
@@ -115,6 +134,17 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       since: { type: "string" },
       days: { type: "string" },
       scheduled: { type: "boolean" },
+      gif: { type: "boolean" },
+      seconds: { type: "string" },
+      fade: { type: "string" },
+      apply: { type: "boolean" },
+      platform: { type: "string" },
+      views: { type: "string" },
+      likes: { type: "string" },
+      comments: { type: "string" },
+      shares: { type: "string" },
+      saves: { type: "string" },
+      reach: { type: "string" },
     },
   });
   const dir = process.env.OPEN_SLIDESHOW_DIR ?? process.cwd();
@@ -208,6 +238,69 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       case "due": {
         const due = dueSlots(openWorkspace(dir));
         out(due.length ? due.map((s) => `${s.at}  ${s.channel}`).join("\n") : "nothing due");
+        return 0;
+      }
+      case "preview": {
+        const r = await previewDeck(openWorkspace(dir), p[0] ?? "", { gif: o.gif });
+        out(`open ${r.html}${r.gif ? `\ngif: ${r.gif}` : ""}`);
+        return 0;
+      }
+      case "video": {
+        const r = await renderVideo(openWorkspace(dir), p[0] ?? "", { seconds: o.seconds ? Number(o.seconds) : undefined, fade: o.fade ? Number(o.fade) : undefined });
+        out(`${r.file} (${r.seconds}s)`);
+        return 0;
+      }
+      case "screenshots": {
+        const r = await appScreenshots(openWorkspace(dir));
+        out(`from ${r.source}:\n${r.images.map((m) => `${m.ref}  ${m.width}×${m.height}`).join("\n")}\nUse a ref as the image of a slide with kind: screenshot.`);
+        return 0;
+      }
+      case "brand-kit": {
+        const r = await brandKit(openWorkspace(dir), { url: p[0], apply: o.apply });
+        out(o.json ? r : `${r.source}\ncolours: bg ${r.colors.bg}, text ${r.colors.fg}, accent ${r.colors.accent}\nfound: ${r.colors_found.join(" ")}${r.fonts.length ? `\nfonts: ${r.fonts.join(", ")}` : ""}${r.theme ? `\ntheme: ${r.theme.theme} (${r.theme.why})` : ""}${r.logo ? `\nlogo: ${r.logo}` : ""}\n${r.notes.map((n) => `- ${n}`).join("\n")}\n${r.applied ? "saved" : "not saved: add --apply to save the colours and the logo"}`);
+        return 0;
+      }
+      case "license": {
+        if (!p[0] || !p[1]) throw new UserError("license <image-ref> <own|licensed|cc0|pdm|by-4.0|…|unknown>");
+        const m = setImageLicense(openWorkspace(dir), p[0], p[1]);
+        out(`${m.ref}: ${m.license}`);
+        return 0;
+      }
+      case "results": {
+        const ws = openWorkspace(dir);
+        if (p[0] === "sync") {
+          const client = process.env.APPEEKY_API_KEY ? new AppeekyClient() : undefined;
+          const r = await syncResults(ws, client ? (id) => client.analytics(id) : undefined);
+          out(o.json ? r : [...r.updated.map((u) => `${u.deck}  ${u.platform ?? ""}  ${Object.entries(u.metrics).map(([k, v]) => `${k} ${v}`).join(", ")}`), ...r.skipped.map((x) => `${x.deck}  skipped: ${x.why}`)].join("\n") || "nothing published yet");
+          return 0;
+        }
+        if (p[0] === "record" && p[1]) {
+          const num = (v?: string) => (v === undefined ? undefined : Number(v));
+          const d = recordResult(ws, p[1], { platform: o.platform, views: num(o.views), likes: num(o.likes), comments: num(o.comments), shares: num(o.shares), saves: num(o.saves), reach: num(o.reach) });
+          out(`saved for ${d.id}`);
+          return 0;
+        }
+        throw new UserError("results sync | results record <deck> --platform tiktok --views N …");
+      }
+      case "insights": {
+        const r = insights(openWorkspace(dir));
+        out(o.json ? r : r.markdown);
+        return 0;
+      }
+      case "ideas": {
+        const ws = openWorkspace(dir);
+        if (p[0] === "collect") {
+          const r = await collectIdeas(ws, { offline: o.offline });
+          out(o.json ? r : r.added.map((i) => `+ ${i.id}  [${i.source}] ${i.text}`).join("\n") || `nothing new (${r.found} found, all already in the queue)`);
+          return 0;
+        }
+        const ideas = readIdeas(ws);
+        out(o.json ? ideas : ideas.map((i) => `${i.id}  ${i.status.padEnd(7)} [${i.source}] ${i.text}`).join("\n") || "no ideas yet: open-slideshow ideas collect");
+        return 0;
+      }
+      case "series": {
+        const r = listSeries(openWorkspace(dir));
+        out(r.map((s) => `${s.id}\n${s.parts.map((x) => `  part ${x.part}${x.of ? `/${x.of}` : ""}  ${x.deck.padEnd(36)} ${x.status}${x.when ? `  ${x.when}` : ""}`).join("\n")}`).join("\n") || "no series");
         return 0;
       }
       case "publish": {

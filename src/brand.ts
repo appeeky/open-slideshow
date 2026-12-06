@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import YAML from "yaml";
 import { brandSchema, type Brand, type Settings } from "./schema.js";
 import { listDecks, readJson, readJsonl, historyFile, resolveImage, writeAtomic, type HistoryEntry, type Workspace } from "./workspace.js";
 import { plainText } from "./text.js";
@@ -107,22 +108,27 @@ function readText(file: string, max: number): string | undefined {
   return t.length > max ? `${t.slice(0, max)}\n…(cut)` : t;
 }
 
-/** The store listing Spec keeps: the first locale's text files. */
-function specListing(ws: Workspace): string | undefined {
+/** The store listing Spec keeps (appeeky/store/<store>/<locale>.yaml), in the primary locale. */
+export function specListing(ws: Workspace, locale = ws.spec?.locales[0]): string | undefined {
   const dir = ws.spec?.store_dir;
-  if (!dir || !existsSync(dir)) return undefined;
-  const parts: string[] = [];
-  const walk = (d: string, depth: number) => {
-    if (depth > 3 || parts.join("").length > 3000) return;
-    for (const f of readdirSync(d).sort()) {
-      const p = join(d, f);
-      const st = statSync(p);
-      if (st.isDirectory()) walk(p, depth + 1);
-      else if (/^(name|subtitle|promotional[-_]?text|description)\.(txt|md)$/i.test(f)) parts.push(`${f.replace(/\.\w+$/, "")}: ${readFileSync(p, "utf8").trim().slice(0, 1500)}`);
+  if (!dir || !existsSync(dir) || !locale) return undefined;
+  for (const store of ["app-store", "google-play"]) {
+    const file = [join(dir, store, `${locale}.yaml`), join(dir, store, `${locale}.yml`)].find((f) => existsSync(f));
+    if (!file) continue;
+    let data: Record<string, unknown>;
+    try {
+      data = (YAML.parse(readFileSync(file, "utf8")) ?? {}) as Record<string, unknown>;
+    } catch {
+      continue;
     }
-  };
-  walk(dir, 0);
-  return parts.length ? parts.join("\n").slice(0, 3500) : undefined;
+    const parts: string[] = [];
+    for (const key of ["name", "title", "subtitle", "shortDescription", "promotionalText", "description", "fullDescription"]) {
+      const v = data[key];
+      if (typeof v === "string" && v.trim()) parts.push(`${key}: ${v.trim().slice(0, 1500)}`);
+    }
+    if (parts.length) return `(${store}, ${locale})\n${parts.join("\n")}`.slice(0, 3500);
+  }
+  return undefined;
 }
 
 export interface UsedHook {
@@ -134,6 +140,8 @@ export interface UsedHook {
 }
 
 interface SpecPost {
+  /** Spec writes the post's words as `text`; older files had `content`. */
+  text?: string;
   content?: string;
   createdAt?: string;
   platforms?: { publishedAt?: string; metrics?: Record<string, number> }[];
@@ -156,7 +164,7 @@ export function usedHooks(ws: Workspace, limit = 200): UsedHook[] {
   for (const e of readJsonl<HistoryEntry>(historyFile(ws))) add({ hook: e.hook, deck: e.deck, at: e.at });
   if (ws.spec && existsSync(ws.spec.posts_file)) {
     for (const p of readJsonl<SpecPost>(ws.spec.posts_file)) {
-      const first = (p.content ?? "").split("\n")[0]?.trim();
+      const first = (p.text ?? p.content ?? "").split("\n")[0]?.trim();
       if (!first) continue;
       const m = (k: string) => (p.platforms ?? []).reduce((s, x) => s + (x.metrics?.[k] ?? 0), 0);
       add({ hook: first.slice(0, 160), at: p.platforms?.find((x) => x.publishedAt)?.publishedAt ?? p.createdAt, views: m("views") || m("impressions") || undefined, likes: m("likes") || undefined });
@@ -236,6 +244,13 @@ export async function brandContext(ws: Workspace, opts: { offline?: boolean; hoo
   if (listing) md.push("", "## Store listing (appeeky/store)", listing);
   md.push("", `## Default theme: ${theme.name} (${theme.id})`, theme.description);
   md.push("", "## Do not write", banned.join(", "));
+  if (ws.spec && ws.spec.locales.length > 1) md.push("", `## Store languages: ${ws.spec.locales.join(", ")}`, "A deck that did well can be translated for each (deck_translate).");
+  const { insights } = await import("./results.js");
+  const learned = insights(ws);
+  if (learned.measured >= 2) md.push("", learned.markdown.replace(/^# /, "## "));
+  const { readIdeas } = await import("./ideas.js");
+  const fresh = readIdeas(ws).filter((i) => i.status === "new");
+  if (fresh.length) md.push("", `## Ideas waiting (${fresh.length}, ideas_list): ${fresh.slice(0, 3).map((i) => `"${i.text}"`).join("; ")}`);
   if (hooks.length) {
     md.push("", `## Hooks already used (${hooks.length}, newest first): do not repeat them or their angle`);
     for (const h of hooks.slice(0, 60)) md.push(`- ${h.hook}${h.views ? ` (${h.views} views${h.likes ? `, ${h.likes} likes` : ""})` : ""}`);

@@ -92,6 +92,12 @@ export async function renderDeckById(ws: Workspace, id: string): Promise<RenderO
   const manifest: Manifest = { deck: id, hash: result.hash, files: result.files, size: deck.size, theme: deck.theme, rendered_at: new Date().toISOString() };
   writeAtomic(manifestFile(ws, id), JSON.stringify(manifest, null, 2));
   if (deck.status === "draft") saveDeck(ws, { ...deck, status: "rendered" });
+  // What only a real render can see (the photo behind the words, images that failed to load).
+  for (const i of result.issues) {
+    const list = i.level === "error" ? lint.errors : lint.warnings;
+    if (![...lint.errors, ...lint.warnings].some((x) => x.code === i.code && x.slide === i.slide)) list.push({ level: i.level, code: i.code, message: i.message, slide: i.slide });
+  }
+  lint.ok = lint.errors.length === 0;
   return { ...result, dir, lint };
 }
 

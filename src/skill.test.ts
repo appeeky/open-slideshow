@@ -16,7 +16,7 @@ describe("the skill stays in step with the code", () => {
 
   it("only names tools that exist", () => {
     const named = new Set([...all.matchAll(/`([a-z]+_[a-z_]+)`/g)].map((m) => m[1]!));
-    const known = new Set([...tools, "default_theme", "claims_never", "claims_allowed", "words_to_avoid", "voice_examples", "one_liner", "app_store_id", "text_position", "text_style", "full_cover", "inbox_draft", "auto_music", "cover_index", "slide_edits", "strict_phrases", "per_day", "min_gap", "hours_before", "day_before", "at_post_time", "slide_count", "only_me", "own_brand", "paid_partnership"]);
+    const known = new Set([...tools, "default_theme", "claims_never", "claims_allowed", "words_to_avoid", "voice_examples", "one_liner", "app_store_id", "text_position", "text_style", "full_cover", "inbox_draft", "auto_music", "cover_index", "slide_edits", "strict_phrases", "per_day", "min_gap", "hours_before", "day_before", "at_post_time", "slide_count", "only_me", "own_brand", "paid_partnership", "safe_zones", "spread_days", "text_style"]);
     const unknown = [...named].filter((n) => !known.has(n));
     expect(unknown).toEqual([]);
     for (const t of ["brand_context", "deck_create", "deck_render", "deck_publish", "templates_preview", "themes_preview", "guide"]) expect(tools).toContain(t);

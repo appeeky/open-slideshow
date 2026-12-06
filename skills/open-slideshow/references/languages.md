@@ -39,3 +39,13 @@ Not supported yet: Bengali, Tamil, Telugu, Gujarati, Punjabi, Ethiopic, Khmer, G
 - Hashtags in the post's language. Add one English tag only if the audience uses it.
 - `banned-phrase` only knows English phrases. In other languages, avoid their equivalents yourself ("unlock", "game-changer", "journey" in translation).
 - If the user writes to you in one language but posts in another, write the slides in the posting language. Ask if unclear.
+
+## The same deck in another language
+
+When a deck did well, or the app's store has several languages, `deck_translate { id, language, slides, caption, hashtags }` makes the same deck in another language (id `<deck>-<language>`):
+
+- Give every slide's translated words in order: the same number of slides, the same kinds, the same number of list items. Images, crops and numbers stay.
+- Translate the idea, not word for word. Rewrite the hook so it works in that language, and keep it short.
+- Caption and hashtags in that language. Accounts and time can differ (`accounts`, `when`): a German deck goes to the German account.
+- In a Spec repo, `brand_context` lists the store's languages. Suggest those first.
+- Render and look: German runs long, and scripts like Japanese or Arabic may need a theme with TikTok Sans or Inter.

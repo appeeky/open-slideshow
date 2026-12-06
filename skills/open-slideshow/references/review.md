@@ -1,6 +1,6 @@
 # Render and review
 
-`deck_render` writes `01.jpg … NN.jpg` and `sheet.jpg` (all slides side by side), lints the deck, and returns the sheet. Pass `slide: N` to also get slide N full size.
+`deck_render` writes `01.jpg … NN.jpg` and `sheet.jpg` (all slides side by side), lints the deck, and returns the sheet. Pass `slide: N` to also get slide N full size. Pass `safe_zones: true` to get `sheet-safe.jpg` instead: the same sheet with TikTok's buttons, caption and top tabs drawn over the slides in red.
 
 ## Look at the sheet yourself
 
@@ -44,12 +44,19 @@ Errors block publishing (except export). Warnings do not, but read them.
 | `brand-word` / `brand-claim` | Breaks `words_to_avoid` / `claims_never` | Remove it |
 | `repeat-hook` | Hook used before | New angle |
 | `missing-glyphs`, `font-download`, `font-fallback`, `emoji-shaped` | Languages | See `languages.md` |
+| `small-text` | Body or list text had to shrink below ~38 px to fit | Cut words, or split the slide; small text is skipped on a phone |
+| `tiktok-ui` | Lines sit under TikTok's buttons (right side), caption (bottom) or top tabs | Move the words (`text_position`), shorten the lines, or check with `safe_zones` |
 | `layout` | The slide could not be laid out at all | Read the message; usually an unreadable image file. Re-import the image, or tell the user if it keeps failing |
 
 ### Images and colours
 | Code | Means | Do |
 |---|---|---|
 | `image-missing` | `image` ref is not in the workspace | `image_import` it, use the returned ref |
+| `photo-contrast` | The photo is bright where the words are | `text_style: "outline"` or `"box"` on that slide, move the words (`text_position`) or the photo (`focus`), or pick a darker photo |
+| `busy-photo` | The photo is busy (much detail) where the words are | Same fixes as `photo-contrast`; a calmer part of the photo works best |
+| `screenshot-empty` | A `screenshot` slide without its screenshot | `app_screenshots`, then put the ref in `image` (see `screenshots.md`) |
+| `small-screenshot` | The phone came out small | Shorten the title above it, or drop the title |
+| `license-unknown` | Nobody said the image may be posted | Warning while drafting, error when publishing. If the user owns it or has the rights, `image_license`; otherwise pick another image |
 | `no-image` | A photo theme slide without a photo | Add one, or pick a page theme |
 | `no-icon` | App slide but no brand icon | Set the App Store id, or `brand_set icon` |
 | `contrast` / `accent-contrast` | Colours hard to read | Change `colors` |

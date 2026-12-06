@@ -153,6 +153,24 @@ export function imageMeta(ws: Workspace, ref: string): ImageMeta | null {
   return readJson<ImageMeta | null>(join(imagesDir(ws), `${m[1]}.json`), null);
 }
 
+/** Licenses people can record with image_license: their own, bought or licensed, or an open license. */
+export const LICENSES = ["own", "licensed", "cc0", "pdm", "by-4.0", "by-3.0", "by-2.0", "unsplash", "pexels", "unknown"] as const;
+
+/** Whether someone said the image may be posted: anything but unknown. */
+export function licenseKnown(m: ImageMeta): boolean {
+  return !!m.license && m.license !== "unknown";
+}
+
+/** Records who may post an image and under which license; the image itself does not change. */
+export function setImageLicense(ws: Workspace, ref: string, license: string, extra: { author?: string; note?: string } = {}): ImageMeta {
+  const m = imageMeta(ws, ref);
+  if (!m) throw new UserError(`no image ${ref}; image_list shows them`);
+  if (!(LICENSES as readonly string[]).includes(license)) throw new UserError(`license: one of ${LICENSES.join(", ")}`);
+  const next: ImageMeta = { ...m, license, ...(extra.author ? { author: extra.author } : {}), ...(extra.note ? { note: extra.note } : {}) };
+  writeAtomic(join(imagesDir(ws), `${m.ref.replace(/\.jpg$/, "")}.json`), JSON.stringify(next, null, 2));
+  return next;
+}
+
 /** Licenses that need the author named somewhere: we put it in credits.txt and the caption suggestion. */
 export function needsAttribution(m: ImageMeta | null): boolean {
   return !!m && /^(by|cc-by|cc by)/i.test(m.license);

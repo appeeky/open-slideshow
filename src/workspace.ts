@@ -16,6 +16,11 @@ export interface SpecInfo {
   accounts_file: string;
   posts_file: string;
   drafts_dir: string;
+  comments_file: string;
+  reviews_dir: string;
+  screenshots_dir: string;
+  /** Locales of the store listing (appeeky/store/<store>/<locale>.yaml), primary first. */
+  locales: string[];
 }
 
 export interface Workspace {
@@ -85,6 +90,16 @@ const specAppSchema = z
   })
   .passthrough();
 
+function specLocales(storeDir: string, primary: string): string[] {
+  const found = new Set<string>([primary]);
+  for (const store of ["app-store", "google-play"]) {
+    const dir = join(storeDir, store);
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir).sort()) if (/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?\.ya?ml$/.test(f)) found.add(f.replace(/\.ya?ml$/, ""));
+  }
+  return [...found];
+}
+
 function readSpec(root: string): SpecInfo {
   const file = join(root, SPEC_FILE);
   // Spec owns this file and checks it fully; we only read what we need, and stop if even that is broken.
@@ -105,6 +120,10 @@ function readSpec(root: string): SpecInfo {
     accounts_file: join(root, "appeeky", "social", "accounts.yaml"),
     posts_file: join(root, "appeeky", "social", "posts.jsonl"),
     drafts_dir: join(root, "appeeky", "social", "drafts"),
+    comments_file: join(root, "appeeky", "social", "comments.jsonl"),
+    reviews_dir: join(root, "appeeky", "reviews"),
+    screenshots_dir: join(root, "appeeky", "screenshots"),
+    locales: specLocales(join(root, "appeeky", "store"), data.app.primaryLocale ?? "en-US"),
   };
 }
 

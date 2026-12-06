@@ -24,7 +24,8 @@ export const colorsSchema = z
   .strict();
 export type Colors = z.infer<typeof colorsSchema>;
 
-export const slideKindSchema = z.enum(["cover", "tip", "list", "quote", "bridge", "app", "text"]);
+/** `screenshot` shows a screenshot of the app (its image) inside a phone, with an optional title above. */
+export const slideKindSchema = z.enum(["cover", "tip", "list", "quote", "bridge", "app", "text", "screenshot"]);
 export type SlideKind = z.infer<typeof slideKindSchema>;
 
 export const slideSchema = z
@@ -74,6 +75,33 @@ export const publishRecordSchema = z
   })
   .strict();
 
+/** How a published post did, from Appeeky, a Spec repo or typed in by hand. */
+export const resultSchema = z
+  .object({
+    at: z.string(),
+    source: z.enum(["appeeky", "spec", "manual"]),
+    platform: z.string().max(40).optional(),
+    views: z.number().int().min(0).optional(),
+    likes: z.number().int().min(0).optional(),
+    comments: z.number().int().min(0).optional(),
+    shares: z.number().int().min(0).optional(),
+    saves: z.number().int().min(0).optional(),
+    reach: z.number().int().min(0).optional(),
+  })
+  .strict();
+export type Result = z.infer<typeof resultSchema>;
+
+export const seriesSchema = z
+  .object({
+    id: idSchema,
+    part: z.number().int().min(1).max(99),
+    of: z.number().int().min(1).max(99).optional(),
+    /** The label on the cover, e.g. "Bölüm {part}"; {part} and {of} are filled in. Default "Part {part}". */
+    label: z.string().min(1).max(40).optional(),
+  })
+  .strict();
+export type Series = z.infer<typeof seriesSchema>;
+
 export const deckSchema = z
   .object({
     version: z.literal(1).default(1),
@@ -98,6 +126,19 @@ export const deckSchema = z
     template: idSchema.optional(),
     status: z.enum(["draft", "rendered", "published"]).default("draft"),
     published: z.array(publishRecordSchema).default([]),
+    /** How the post did, newest last (results_sync or results_record). */
+    results: z.array(resultSchema).default([]),
+    /** A hook test: decks with the same experiment differ only in the cover; variant is a, b, c… */
+    experiment: idSchema.optional(),
+    variant: z.string().regex(/^[a-e]$/, "a variant is one letter, a to e").optional(),
+    /** One part of a series of linked decks. */
+    series: seriesSchema.optional(),
+    /** The deck this one translates (deck_translate). */
+    translation_of: idSchema.optional(),
+    /** The deck this one posts again with a new hook (deck_repost). */
+    repost_of: idSchema.optional(),
+    /** The idea from the idea queue this deck was made from. */
+    idea: z.string().max(64).optional(),
   })
   .strict();
 export type Deck = z.infer<typeof deckSchema>;

@@ -3,7 +3,8 @@ import { bannedPhrases, normalizeHook, usedHooks } from "./brand.js";
 import { markupError, plainText } from "./text.js";
 import { contrast, getTheme } from "./themes.js";
 import { followsTemplate, getTemplate, shapeText, TEMPLATES } from "./templates.js";
-import { imageMeta, needsAttribution } from "./images.js";
+import { imageMeta, needsAttribution, licenseKnown } from "./images.js";
+import { tiktokIssues } from "./readability.js";
 import { resolveImage, type Workspace } from "./workspace.js";
 import type { Deck } from "./schema.js";
 
@@ -53,7 +54,13 @@ export function renderContext(ws: Workspace, deck: Deck): RenderContext {
 
 const findPhrase = (text: string, phrase: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}\\p{N}]|$)`, "iu").test(text);
 
-export async function lintDeck(ws: Workspace, deck: Deck, opts: { platforms?: ("tiktok" | "instagram")[] } = {}): Promise<LintResult> {
+export interface LintOptions {
+  platforms?: ("tiktok" | "instagram")[];
+  /** Checks before posting: an image whose license is unknown becomes an error. */
+  publishing?: boolean;
+}
+
+export async function lintDeck(ws: Workspace, deck: Deck, opts: LintOptions = {}): Promise<LintResult> {
   const issues: LintIssue[] = [];
   const add = (level: LintIssue["level"], code: string, message: string, slide?: number) => issues.push({ level, code, message, ...(slide === undefined ? {} : { slide }) });
 
@@ -89,7 +96,8 @@ export async function lintDeck(ws: Workspace, deck: Deck, opts: { platforms?: ("
   const all: string[] = [];
   deck.slides.forEach((s, i) => {
     const texts = [s.title, s.body, ...(s.items ?? []), s.author].filter((t): t is string => !!t);
-    if (!texts.length) add("error", "empty-slide", `slide ${i + 1} has no text`, i);
+    if (!texts.length && s.kind !== "screenshot") add("error", "empty-slide", `slide ${i + 1} has no text`, i);
+    if (s.kind === "screenshot" && !s.image) add("error", "screenshot-empty", `slide ${i + 1} is a screenshot slide without the screenshot (image; app_screenshots finds them)`, i);
     for (const t of texts) {
       const err = markupError(t);
       if (err) add("error", "markup", `slide ${i + 1}: ${err}`, i);
@@ -104,6 +112,8 @@ export async function lintDeck(ws: Workspace, deck: Deck, opts: { platforms?: ("
     if (s.image) {
       const p = resolveImage(ws, s.image);
       if (!p) add("error", "image-missing", `slide ${i + 1}: image "${s.image}" is not in this workspace (import it with image_import)`, i);
+    } else if (s.kind === "screenshot") {
+      /* checked above */
     } else if (theme.design === "photo" || (s.kind === "cover" && theme.design === "magazine" && deck.full_cover)) {
       add("warning", "no-image", `slide ${i + 1} has no image; the ${theme.name} theme looks best with a photo on every slide`, i);
     }
@@ -144,6 +154,14 @@ export async function lintDeck(ws: Workspace, deck: Deck, opts: { platforms?: ("
     if (theme.accent_style === "color" && contrast(colors.accent, colors.bg) < 3) add("warning", "accent-contrast", "the accent colour is hard to see on the background");
   }
 
+  // Images we may not have the right to post
+  deck.slides.forEach((s, i) => {
+    if (!s.image) return;
+    const m = imageMeta(ws, s.image);
+    if (m && !licenseKnown(m))
+      add(opts.publishing ? "error" : "warning", "license-unknown", `slide ${i + 1}: nobody has said the image ${s.image} may be posted (license unknown); if the user owns it or has the rights, record it with image_license, otherwise pick another`, i);
+  });
+
   // Images that need credit
   const credits = deck.slides.map((s) => (s.image ? imageMeta(ws, s.image) : null)).filter(needsAttribution);
   if (credits.length && !/photo|credit|cc by|📷/i.test(deck.caption)) add("warning", "attribution", `${credits.length} image(s) are CC BY: credit the authors (credits.txt is written on export; add a credit to the caption)`);
@@ -156,6 +174,7 @@ export async function lintDeck(ws: Workspace, deck: Deck, opts: { platforms?: ("
     try {
       const laid = await laySlide(ctx, { deck, slide: deck.slides[i]!, index: i, tipNumber: nums[i], dry: true });
       layoutIssues.push(...laid.issues);
+      if (platforms.has("tiktok")) layoutIssues.push(...tiktokIssues(laid.lines, deck.size, i));
     } catch (e) {
       add("error", "layout", `slide ${i + 1}: ${(e as Error).message}`, i);
     }

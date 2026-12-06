@@ -39,6 +39,14 @@ Avoid photos that:
 - `text_position` (0–100) moves a photo theme's text up or down. Use it when the text covers the subject.
 - `text_style` per slide (`outline`, `shadow`, `box`, `plain`) helps when one photo is too busy for the theme's style.
 
+## Licenses
+
+Every image records who may post it: `own` (the user's), `licensed` (bought, or permission given), `cc0`, `pdm` (public domain), `by-4.0` / `by-3.0` / `by-2.0` (credit needed), `unsplash`, `pexels`, or `unknown`.
+
+- Search hits come with their license. Files (`path`) and the app's own screenshots are `own`. A `url` import is `unknown` unless you pass `license`.
+- A deck with an `unknown` image renders, with a `license-unknown` warning, but cannot be published (the warning becomes an error).
+- `image_license { ref, license, author }` records the license. Set it only from what the user tells you ("it's my photo", "I bought it on…"). Never mark an image `own` or `licensed` to get past the check.
+
 ## Credit
 
 - CC BY photos need the author credited. Export writes `credits.txt`. For posts, add a short credit to the caption ("Photos: A. Name, B. Name (CC BY)"). Lint warns `attribution` until a credit is in the caption.
