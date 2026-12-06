@@ -6,11 +6,23 @@ Make TikTok photo slideshows and Instagram carousels for your app with the codin
 
 Your agent writes the words. open-slideshow renders the slides on your machine, checks them, and gets them to your phone or your accounts. It never calls a model, needs no account, and costs nothing to run.
 
+And it learns what works for your app. Views and likes come back to each deck, so your agent sees which hooks, templates and posting times beat your usual post. It tests hooks against each other, turns a post that did well into part 2 or another language, puts your app's real screens in a phone, and finds the next idea in your comments and reviews.
+
+**Set up with skills**, in any agent that reads skills (Claude Code, Codex, Cursor and more):
+
+```sh
+npx skills add appeeky/open-slideshow
+```
+
+Then ask your agent: *"make a TikTok slideshow about how to fall asleep faster"*. The first time, it gives you the one command that adds open-slideshow's tools (the MCP server) to your agent.
+
+Or set up the skill and the tools in one go:
+
 ```sh
 npx @appeeky/open-slideshow agent claude     # or codex, cursor
 ```
 
-Then ask your agent: *"make a TikTok slideshow about how to fall asleep faster"*.
+More ways, including the Claude Code plugin, are under [Set up your agent](#set-up-your-agent).
 
 ## What it makes
 
@@ -31,23 +43,67 @@ Every picture below was written by an agent and rendered by open-slideshow. The 
 **In Japanese** · `soft-shadow`, lines broken between phrases, not inside words
 ![Japanese slideshow in the soft-shadow theme](assets/examples/asa.jpg)
 
-## What your agent gets
+## What's included
 
-- **10 themes**, from TikTok-style outlined captions to editorial pages. Your agent shows you all of them in one picture and you pick once.
-- **7 templates**: tips, mistakes, story, before / after, ranking, quotes and checklist. Each one sets which slides go in which order and what to write on each. A preview shows all of them in your theme.
-- **Your brand, before every deck.** The agent reads what your app does, who it is for, the tone, the claims you never make and every hook you already used. It asks you for anything that is missing.
-- **What already works.** With an Appeeky key, your agent finds the most liked TikTok slideshows on your topic, reads their hooks and writes its own on the angles that work ($0.01 a search from your Appeeky balance).
-- **Checks before you post**:
-  - text that does not fit, or a glyph a font cannot draw;
-  - missing images, or photos without a credit;
-  - platform limits;
-  - phrases that sound machine-written;
-  - hooks you already used.
-- **Your language.** Fonts for Latin, Cyrillic, Greek and Vietnamese ship with open-slideshow. Fonts for Japanese, Chinese, Korean, Arabic, Hebrew, Thai and Hindi download once, the first time a deck needs them.
-- **Photos** from Openverse with no key (CC0, public domain or CC BY), from Unsplash or Pexels with your own key, or from your own files.
-- **A posting calendar**: days, a time window or fixed times, with time zones and clock changes handled.
-- **Posting is up to you.** Export the images, add them to Photos on macOS and post from your phone, or post and schedule through [Appeeky](https://appeeky.com) with your own key.
-- **Detailed skills.** A short flow plus nine guides cover brand, writing, templates, images, languages, review (every lint code), publishing, channels and troubleshooting (every error message). The agent reads a guide only when it needs one.
+Everything runs on your machine. The **Needs** column says when something needs more than open-slideshow itself.
+
+### Write
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| Brand context | Before every deck the agent reads what your app does, who it is for, the tone, the claims you never make and every hook you already used, and asks for what is missing | `brand_context`, `brand_set` | |
+| Brand kit | Colours (contrast checked), fonts and logo from your website, proposed before anything is saved | `brand_kit` | |
+| 14 templates | Tips, mistakes, story, before / after, ranking, quotes, checklist, myth vs fact, this instead of that, things I wish I knew, how-to, comparison, POV, hot takes. Each sets the slide order, what goes on each slide and example hooks | `templates_list`, `templates_preview` | |
+| Idea queue | Ideas from questions in comments, wishes and praise in reviews, your listing's features and channel topics, with the words behind each | `ideas_collect`, `ideas_list`, `idea_add` | |
+| What already works | The most liked TikTok slideshows on your topic, to study their hooks ($0.01 a search) | `viral_search` | Appeeky key |
+| Languages | Latin, Cyrillic, Greek and Vietnamese built in; Japanese, Chinese, Korean, Arabic, Hebrew, Thai and Hindi download once | | |
+
+### Design
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| 10 themes | TikTok-style outlined captions to editorial pages, all in one picture so you pick once | `themes_preview` | |
+| Photos | Search and import, with license and author kept: Openverse (no key), Unsplash, Pexels, or your own files | `image_search`, `image_import` | Unsplash or Pexels key (optional) |
+| Screenshot slides | Your app's own screen inside a phone, from your repo or your App Store listing | `app_screenshots` | |
+| Preview | The deck on a phone you can swipe, with TikTok's buttons on a toggle, plus a GIF for a pull request | `deck_preview` | |
+| Video | The slides as an MP4 for Reels and Shorts | `deck_video` | ffmpeg |
+
+### Check
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| Lint before posting | Text that does not fit, missing glyphs, platform limits, phrases that sound machine-written, hooks you already used | `deck_render`, `deck_lint` | |
+| Readability | Words under TikTok's buttons and caption, small text, photos too bright or busy behind the words; a sheet with TikTok's buttons drawn on | `deck_render` (`safe_zones`) | |
+| Image rights | Every image keeps its license; one nobody said you may post blocks publishing | `image_license` | |
+
+### Post
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| Export | The images, caption and credits in a folder | `deck_publish` | |
+| Photos | The images in a Photos album, to post from your phone with a trending sound | `deck_publish` | macOS |
+| Post and schedule | To your TikTok and Instagram accounts, now or at a time | `deck_publish` | Appeeky or Postiz key |
+| Spec draft | A draft file that Appeeky Spec sends after review | `deck_publish` | Appeeky Spec repo |
+| Posting calendar | Channels with days, a time window or fixed times, time zones handled; a weekly run on GitHub Actions | `channel_save`, `plan`, `due` | |
+
+### Learn
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| Results | Views, likes, comments, shares and saves back on each deck, or typed in for posts made from your phone | `results_sync`, `results_record` | Appeeky key or Spec repo for automatic sync |
+| Insights | Which templates, themes, hook kinds and posting times beat your usual post, the best hooks, decks worth posting again | `insights` | |
+| Hook tests | The same deck with up to five covers, posted on different days; a winner only once each has enough views | `hook_test` | |
+| Series | Part 2 with the same look and a "Part 2/3" label | `series_next`, `series_list` | |
+| Translations | The same deck in another language with the same photos | `deck_translate` | |
+| Reposts | A deck that did well, again after 30 days with a new hook | `deck_repost` | |
+
+### For your agent
+
+| Feature | What it does |
+|---|---|
+| MCP server | Every tool above, for Claude Code, Codex, Cursor or any MCP client |
+| Skill | A short flow plus fourteen guides (brand, writing, templates, images, languages, review, publishing, channels, results, series, screenshots, video, ideas, troubleshooting), read only when needed |
+| CLI | The same things from a terminal or CI (`open-slideshow help`) |
 
 ## Set up your agent
 
@@ -123,8 +179,9 @@ With an App Store id, it reads your listing and imports your icon for the app sl
 4. **Template.** It suggests a shape that fits the topic, and can show you previews.
 5. **Write.** It writes the deck in your brand's voice.
 6. **Photos.** It searches for photos, shows you the thumbnails and imports the ones that fit.
-7. **Render and look.** It renders the deck, looks at every slide, fixes what does not read, and shows you the sheet.
+7. **Render and look.** It renders the deck, looks at every slide, fixes what does not read, and shows you the sheet. A phone preview shows it the way your viewers will see it.
 8. **Publish, with your yes.** It shows what would happen and waits for you before anything is exported, posted or scheduled.
+9. **Learn.** Once the numbers are in, it tells you what worked and suggests the next deck: a hook test, part 2, a translation or a repost.
 
 ## A deck
 
@@ -150,7 +207,7 @@ hashtags: [sleep, sleeptips]
 accounts: [tiktok]
 ```
 
-Slide kinds: `cover`, `tip`, `list`, `quote`, `bridge`, `app`, `text`. Set `template: tips` (or another) and lint checks the slides follow it. Words in `*stars*` get the accent.
+Slide kinds: `cover`, `tip`, `list`, `quote`, `bridge`, `app`, `text`, `screenshot`. Set `template: tips` (or another) and lint checks the slides follow it. Words in `*stars*` get the accent.
 
 ## Posting and scheduling
 
@@ -185,7 +242,9 @@ Merging the pull request is your yes. Add `ANTHROPIC_API_KEY` and `APPEEKY_API_K
 
 open-slideshow is a standalone tool. If it finds `appeeky.spec.yaml`, it works inside the Spec repo:
 
-- It reads the app, `appeeky/playbook.md` (brand), the store listing, connected accounts and past posts from Spec.
+- It reads the app, `appeeky/playbook.md` (brand), the store listing and its languages, connected accounts and past posts from Spec.
+- Ideas come from Spec's reviews and comments; screenshot slides use the screenshots in `appeeky/screenshots/`.
+- Results come from Spec's `appeeky/social/posts.jsonl` once Spec has sent a draft and pulled its numbers.
 - It writes decks under `appeeky/social/slides/`.
 - It can publish as a Spec draft, which Spec sends after review.
 
@@ -196,7 +255,9 @@ It never changes Spec's own files.
 ```
 open-slideshow.yaml            app, brand and defaults
 decks/<id>/deck.yaml       the slides, caption, hashtags, accounts, time
-decks/<id>/renders/        01.jpg … NN.jpg, sheet.jpg, manifest.json
+decks/<id>/renders/        01.jpg … NN.jpg, sheet.jpg, sheet-safe.jpg, manifest.json,
+                           preview.html, preview.gif, video.mp4 when made
+ideas.yaml                 the idea queue
 channels/<id>.yaml         a posting plan: schedule, content rules, design
 images/<hash>.jpg/.json    imported images with their license and author
 .open-slideshow/               plan, history, cache
@@ -211,6 +272,15 @@ open-slideshow templates        a picture of the slideshow shapes
 open-slideshow render <deck>    render to JPEGs
 open-slideshow lint <deck>      check a deck
 open-slideshow viral <topic>    the most liked TikTok slideshows on a topic (Appeeky key)
+open-slideshow preview <deck> --gif   a phone preview page and a GIF
+open-slideshow video <deck>     an MP4 for Reels and Shorts (needs ffmpeg)
+open-slideshow screenshots      import the app's screenshots
+open-slideshow brand-kit <url>  colours, fonts and logo from your website (--apply to save)
+open-slideshow license <ref> <license>   record who may post an image
+open-slideshow results sync     views and likes for published decks
+open-slideshow insights         what worked: hooks, templates, themes, times, hook tests
+open-slideshow ideas collect    ideas from comments, reviews and your listing
+open-slideshow series           series and their parts
 open-slideshow publish <deck> --to export|photos|appeeky|postiz|spec-draft --yes
 open-slideshow publish --scheduled --to appeeky|postiz --yes   every rendered deck with a time ahead (CI)
 open-slideshow plan / due       posting calendar
@@ -219,7 +289,7 @@ open-slideshow mcp              the MCP server your agent talks to
 
 ## Privacy
 
-- Nothing leaves your machine unless you ask: an image search, a viral search, the App Store lookup for your app, or posting. The one exception: the first deck in Japanese, Chinese, Korean, Arabic, Hebrew, Thai or Hindi downloads that script's font from jsDelivr into `~/.cache/open-slideshow` (set `OPEN_SLIDESHOW_OFFLINE=1` to turn it off).
+- Nothing leaves your machine unless you ask: an image search, a viral search, the App Store lookup for your app (and its reviews and screenshots), reading your website for a brand kit, fetching post results, or posting. The one exception: the first deck in Japanese, Chinese, Korean, Arabic, Hebrew, Thai or Hindi downloads that script's font from jsDelivr into `~/.cache/open-slideshow` (set `OPEN_SLIDESHOW_OFFLINE=1` to turn it off).
 - No telemetry.
 - Keys come from your environment (`APPEEKY_API_KEY`, `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY`) and are never written to files.
 

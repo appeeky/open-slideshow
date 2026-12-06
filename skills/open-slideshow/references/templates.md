@@ -11,6 +11,17 @@ A template says which slide kinds come in which order, and what to write on each
 | `ranking` | cover → tip ×3–10 counting down → bridge? → app? | Opinions and comparisons. People argue in comments. |
 | `quotes` | cover → quote ×3–6 → bridge? → app? | Mindset content. Real quotes only. |
 | `checklist` | cover → list ×1–4 → bridge? → app? | Routines and steps. High saves. |
+| `myth-fact` | cover → myth/fact ×3–6 → bridge? → app? | Beliefs people hold. Strong comments. Facts only. |
+| `instead` | cover → swap ×3–6 → bridge? → app? | Small habit changes. Easy to save. |
+| `wish-i-knew` | cover → lesson ×3–7 → bridge? → app? | Experience. Feels personal. |
+| `how-to` | cover → step ×3–7 → bridge? → screen? → app? | Doing one thing, in order. Shows the app with a screenshot. |
+| `comparison` | cover → point ×2–5 → verdict → app? | Choosing between options. Fair, specific. |
+| `pov` | cover → moment ×2–5 → the fix → app? | A situation the viewer knows, in "you". |
+| `hot-takes` | cover → take ×3–6 → bridge? → app? | Opinions the user really holds. Comments. |
+
+Each template also lists example hooks (`templates_list`). Use them for the shape of the hook, never word for word.
+
+The app slide in every template can be preceded by a `screenshot` slide that shows the app (see `screenshots.md`).
 
 ## Choosing
 
@@ -53,6 +64,32 @@ A template says which slide kinds come in which order, and what to write on each
 **checklist**
 - Group the items by when or where ("1 hour before", "In bed").
 - 3–5 items per list, each a few words, written so they can be ticked off.
+
+**myth-fact**
+- Title `*Myth:* …`, body `*Fact:* …`.
+- Only facts the user can stand behind. No "studies show" without the study.
+
+**instead**
+- Title "Instead of …", body "try …" and one line of why.
+
+**wish-i-knew**
+- First person, one lesson each, with the detail that makes it real ("I bought three planners").
+
+**how-to**
+- Steps as actions, in order. The step is the title; how is the body.
+- A `screenshot` slide before the app slide shows the screen where the app does the work.
+
+**comparison**
+- One thing compared per slide. Be fair, including where the user's app is not the best pick.
+- End with who should choose which. Never name a competitor's product unless the user asks and the claims are true.
+
+**pov**
+- The cover starts with "POV:" and puts the viewer in the moment.
+- Each slide is one beat of what happens next, in "you".
+
+**hot-takes**
+- Only opinions the user holds. Ask if unsure.
+- One line of why per take, so it starts a discussion, not a fight.
 
 ## Drift
 

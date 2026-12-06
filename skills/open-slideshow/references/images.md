@@ -31,13 +31,21 @@ Avoid photos that:
 - `url`: an https image the user gave. Its license is "unknown" unless you pass `license` and `author`. Use it only if the user owns it or has the right to post it, and ask if unsure.
 - `path`: a file on this machine, such as the user's photo, a screenshot, or an image another tool generated. Its license is "own".
 - Imports are re-encoded to JPEG. EXIF data, including GPS location, is removed. The same image imported twice gets the same ref.
-- Refused: SVG, files over 25 MB, images under 600 px on the short side, non-images, http (not https), local or private network addresses.
+- Refused: SVG, files over 25 MB, images under 200 px on a side, non-images, http (not https), local or private network addresses.
 
 ## Placing
 
 - `focus: { x, y }` (0–100) moves the crop toward that point, e.g. `{ x: 50, y: 30 }` keeps a face near the top in view.
 - `text_position` (0–100) moves a photo theme's text up or down. Use it when the text covers the subject.
 - `text_style` per slide (`outline`, `shadow`, `box`, `plain`) helps when one photo is too busy for the theme's style.
+
+## Licenses
+
+Every image records who may post it: `own` (the user's), `licensed` (bought, or permission given), `cc0`, `pdm` (public domain), `by-4.0` / `by-3.0` / `by-2.0` (credit needed), `unsplash`, `pexels`, or `unknown`.
+
+- Search hits come with their license. Files (`path`) and the app's own screenshots are `own`. A `url` import is `unknown` unless you pass `license`.
+- A deck with an `unknown` image renders, with a `license-unknown` warning, but cannot be published (the warning becomes an error).
+- `image_license { ref, license, author }` records the license. Set it only from what the user tells you ("it's my photo", "I bought it on…"). Never mark an image `own` or `licensed` to get past the check.
 
 ## Credit
 

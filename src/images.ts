@@ -97,7 +97,7 @@ export async function download(raw: string, retried = false): Promise<Buffer> {
 
 // ---------- storing ----------
 /** Decodes, turns upright, strips metadata (GPS too) and stores the image as JPEG under images/. */
-export async function storeImage(ws: Workspace, input: Buffer, meta: Omit<ImageMeta, "ref" | "width" | "height" | "imported_at">): Promise<ImageMeta> {
+export async function storeImage(ws: Workspace, input: Buffer, meta: Omit<ImageMeta, "ref" | "width" | "height" | "imported_at">, opts: { minSize?: number } = {}): Promise<ImageMeta> {
   let info: Awaited<ReturnType<ReturnType<typeof sharp>["metadata"]>>;
   try {
     info = await sharp(input, { limitInputPixels: MAX_PIXELS }).metadata();
@@ -105,7 +105,8 @@ export async function storeImage(ws: Workspace, input: Buffer, meta: Omit<ImageM
     throw new UserError("the file is not an image that can be read");
   }
   if (!info.format || !ALLOWED_FORMATS.has(info.format)) throw new UserError(`image format ${info.format ?? "unknown"} is not accepted (use JPEG, PNG, WebP, AVIF or HEIC)`);
-  if ((info.width ?? 0) < 200 || (info.height ?? 0) < 200) throw new UserError(`image is too small (${info.width}×${info.height}); use at least 600 px`);
+  const min = opts.minSize ?? 200;
+  if ((info.width ?? 0) < min || (info.height ?? 0) < min) throw new UserError(`image is too small (${info.width}×${info.height}); use at least 200 px, and 600 px or more for a photo behind the words`);
   const out = await sharp(input, { limitInputPixels: MAX_PIXELS, animated: false })
     .rotate()
     .resize({ width: 2160, height: 2700, fit: "inside", withoutEnlargement: true })
@@ -123,9 +124,9 @@ export async function storeImage(ws: Workspace, input: Buffer, meta: Omit<ImageM
   return readJson<ImageMeta>(metaFile, full);
 }
 
-export async function importImageFromUrl(ws: Workspace, url: string, meta: Partial<Omit<ImageMeta, "ref" | "width" | "height" | "imported_at">> = {}): Promise<ImageMeta> {
+export async function importImageFromUrl(ws: Workspace, url: string, meta: Partial<Omit<ImageMeta, "ref" | "width" | "height" | "imported_at">> = {}, opts: { minSize?: number } = {}): Promise<ImageMeta> {
   const buf = await download(url);
-  return storeImage(ws, buf, { source: meta.source ?? "url", license: meta.license ?? "unknown", url, ...meta });
+  return storeImage(ws, buf, { source: meta.source ?? "url", license: meta.license ?? "unknown", url, ...meta }, opts);
 }
 
 /** A file the user has. Paths outside the workspace are fine to read (it is the user's machine), never to reference. */
@@ -151,6 +152,24 @@ export function imageMeta(ws: Workspace, ref: string): ImageMeta | null {
   const m = ref.match(/([0-9a-f]{16})\.jpg$/);
   if (!m) return null;
   return readJson<ImageMeta | null>(join(imagesDir(ws), `${m[1]}.json`), null);
+}
+
+/** Licenses people can record with image_license: their own, bought or licensed, or an open license. */
+export const LICENSES = ["own", "licensed", "cc0", "pdm", "by-4.0", "by-3.0", "by-2.0", "unsplash", "pexels", "unknown"] as const;
+
+/** Whether someone said the image may be posted: anything but unknown. */
+export function licenseKnown(m: ImageMeta): boolean {
+  return !!m.license && m.license !== "unknown";
+}
+
+/** Records who may post an image and under which license; the image itself does not change. */
+export function setImageLicense(ws: Workspace, ref: string, license: string, extra: { author?: string; note?: string } = {}): ImageMeta {
+  const m = imageMeta(ws, ref);
+  if (!m) throw new UserError(`no image ${ref}; image_list shows them`);
+  if (!(LICENSES as readonly string[]).includes(license)) throw new UserError(`license: one of ${LICENSES.join(", ")}`);
+  const next: ImageMeta = { ...m, license, ...(extra.author ? { author: extra.author } : {}), ...(extra.note ? { note: extra.note } : {}) };
+  writeAtomic(join(imagesDir(ws), `${m.ref.replace(/\.jpg$/, "")}.json`), JSON.stringify(next, null, 2));
+  return next;
 }
 
 /** Licenses that need the author named somewhere: we put it in credits.txt and the caption suggestion. */

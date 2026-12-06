@@ -86,7 +86,7 @@ function alreadyPublished(deck: Deck, provider: Provider, hash: string) {
 export async function publishDeck(ws: Workspace, id: string, o: PublishOptions): Promise<PublishResult> {
   let deck = loadDeck(ws, id);
   const manifest = freshRenders(ws, deck);
-  const lint = await lintDeck(ws, deck);
+  const lint = await lintDeck(ws, deck, { publishing: o.provider !== "export" });
   if (!lint.ok && o.provider !== "export") throw new UserError(`fix these first:\n${lint.errors.map((e) => `- ${e.message}`).join("\n")}`);
   const files = manifest.files.map((f) => join(rendersDir(ws, id), f));
   const caption = captionText(deck);
@@ -284,6 +284,12 @@ export class AppeekyClient {
       const problem = r.needsReconnect ? "needs reconnecting" : r.isActive === false ? "turned off" : undefined;
       return { id: r.id, platform: r.platform, name: r.displayName || r.platformUserId || r.platform, active: !problem, ...(problem ? { problem } : {}) };
     });
+  }
+
+  /** How a post did on each platform it went to. */
+  async analytics(postId: string): Promise<{ platform: string; analytics: Record<string, unknown> }[]> {
+    const data = await this.call<{ analytics?: { platform: string; analytics: Record<string, unknown> }[] }>(`/social/posts/${encodeURIComponent(postId)}/analytics`);
+    return data?.analytics ?? [];
   }
 
   async upload(file: string): Promise<string> {

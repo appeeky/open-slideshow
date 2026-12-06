@@ -13,11 +13,20 @@ import { lintDeck } from "./lint.js";
 import { AppeekyClient, PostizClient, publishDeck } from "./publish.js";
 import { viralLines, viralSearch, viralSheet, type ViralKind, type ViralSince } from "./viral.js";
 import { assignSlot, dueSlots, planSlots, readPlan, savePlan } from "./schedule.js";
-import { brandSchema, channelSchema, colorsSchema, sizeSchema, slideSchema, textStyleSchema, tiktokOptionsSchema } from "./schema.js";
+import { brandSchema, channelSchema, colorsSchema, sizeSchema, slideSchema, textStyleSchema, tiktokOptionsSchema, type Slide } from "./schema.js";
 import { THEMES } from "./themes.js";
 import { initWorkspace, isInside, listChannels, listDecks, loadChannel, loadDeck, openWorkspace, saveChannel, saveSettings, UserError, type Workspace } from "./workspace.js";
 import { VERSION } from "./version.js";
 import { guideText, guideTopics } from "./skill.js";
+import { insights, recordResult, syncResults, METRICS } from "./results.js";
+import { hookTest, listSeries, repostDeck, seriesNext, translateDeck } from "./variants.js";
+import { addIdeas, collectIdeas, readIdeas, updateIdea } from "./ideas.js";
+import { brandKit } from "./brandkit.js";
+import { appScreenshots } from "./screenshots.js";
+import { renderVideo } from "./video.js";
+import { previewDeck } from "./preview.js";
+import { LICENSES, setImageLicense } from "./images.js";
+import { contactSheet } from "./render.js";
 
 type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
 const text = (t: string): Content => ({ type: "text", text: t });
@@ -58,6 +67,7 @@ const deckFields = {
   template: z.string().optional().describe("template id from templates_list; lint checks the slides follow it"),
   language: z.string().optional(),
   channel: z.string().optional(),
+  idea: z.string().optional().describe("the idea id from ideas_list this deck is made from; marks it used"),
 };
 
 export function createServer(): McpServer {
@@ -178,6 +188,7 @@ export function createServer(): McpServer {
     },
     wrap(async (a: Record<string, unknown>, ws) => {
       const deck = newDeck(ws, a as never);
+      if (deck.idea && readIdeas(ws).some((i) => i.id === deck.idea)) updateIdea(ws, deck.idea, { status: "used", deck: deck.id });
       const lint = await lintDeck(ws, deck);
       return [json({ id: deck.id, file: join(ws.dir, "decks", deck.id, "deck.yaml"), errors: lint.errors, warnings: lint.warnings }), text("Next: fix errors with deck_update, then deck_render and look at the sheet.")];
     }),
@@ -225,10 +236,10 @@ export function createServer(): McpServer {
 
   server.registerTool(
     "deck_render",
-    { description: "Render the deck to JPEGs and return a sheet of all slides to look at. Always look at it before publishing: check that words are readable over the photos and nothing is cut.", inputSchema: { id: z.string(), slide: z.number().int().min(1).optional().describe("also return this slide (1-based) full size") } },
-    wrap(async (a: { id: string; slide?: number }, ws) => {
+    { description: "Render the deck to JPEGs and return a sheet of all slides to look at. Always look at it before publishing: check that words are readable over the photos and nothing is cut. safe_zones shows the sheet with TikTok's buttons and caption drawn over the slides.", inputSchema: { id: z.string(), slide: z.number().int().min(1).optional().describe("also return this slide (1-based) full size"), safe_zones: z.boolean().optional() } },
+    wrap(async (a: { id: string; slide?: number; safe_zones?: boolean }, ws) => {
       const r = await renderDeckById(ws, a.id);
-      const out: Content[] = [json({ dir: r.dir, files: r.files, errors: r.lint.errors, warnings: r.lint.warnings }), await imageContent(join(r.dir, r.sheet), 1600)];
+      const out: Content[] = [json({ dir: r.dir, files: r.files, errors: r.lint.errors, warnings: r.lint.warnings }), await imageContent(join(r.dir, a.safe_zones ? r.safe_sheet : r.sheet), 1600)];
       if (a.slide && r.files[a.slide - 1]) out.push(await imageContent(join(r.dir, r.files[a.slide - 1]!), 1080));
       return out;
     }),
@@ -357,6 +368,149 @@ export function createServer(): McpServer {
     "plan_show",
     { description: "The saved plan of slots." },
     wrap(async (_a, ws) => [json(readPlan(ws))]),
+  );
+
+  // ---------- learning from results ----------
+  server.registerTool(
+    "results_sync",
+    { description: "Bring in how published decks did (views, likes, comments, shares, saves). Decks sent as Spec drafts: from appeeky/social/posts.jsonl (run `appeeky-spec social pull` first). Decks posted through Appeeky: from Appeeky (APPEEKY_API_KEY). Others: results_record." },
+    wrap(async (_a, ws) => {
+      const client = process.env.APPEEKY_API_KEY ? new AppeekyClient() : undefined;
+      return [json(await syncResults(ws, client ? (id) => client.analytics(id) : undefined))];
+    }),
+  );
+
+  server.registerTool(
+    "results_record",
+    { description: "Save numbers the user read off TikTok or Instagram for a deck (posted with photos, export or Postiz). One call per platform; the latest replaces the one before.", inputSchema: { id: z.string(), platform: z.enum(["tiktok", "instagram"]).optional(), ...Object.fromEntries(METRICS.map((m) => [m, z.number().int().min(0).optional()])) } },
+    wrap(async (a: Record<string, unknown>, ws) => {
+      const { id, ...m } = a as { id: string } & Record<string, unknown>;
+      const deck = recordResult(ws, id, m as never);
+      return [json({ id, results: deck.results })];
+    }),
+  );
+
+  server.registerTool(
+    "insights",
+    { description: "What worked across measured decks: best hooks, which templates, themes, slide counts, hook kinds and posting times beat the median, hook test winners, and decks worth posting again. Read it before writing new decks; it is also in brand_context once there are results." },
+    wrap(async (_a, ws) => {
+      const r = insights(ws);
+      return [text(r.markdown), json({ measured: r.measured, groups: r.groups, experiments: r.experiments, repost_candidates: r.repost_candidates })];
+    }),
+  );
+
+  server.registerTool(
+    "hook_test",
+    { description: "Test hooks: copies of a deck that differ only in the cover (variant a is the deck, then b, c…). Post them on different days (spread_days schedules them apart) or accounts; insights calls a winner once each has enough views.", inputSchema: { id: z.string(), hooks: z.array(z.string().min(1).max(400)).min(1).max(4), spread_days: z.number().int().min(0).max(14).optional() } },
+    wrap(async (a: { id: string; hooks: string[]; spread_days?: number }, ws) => {
+      const decks = hookTest(ws, a.id, a.hooks, { spread_days: a.spread_days });
+      return [json(decks.map((d) => ({ id: d.id, variant: d.variant, hook: d.slides.find((s) => s.kind === "cover")?.title, when: d.when }))), text("Render each and look at the covers, then publish them on different days or accounts.")];
+    }),
+  );
+
+  // ---------- series, translations, reposts ----------
+  server.registerTool(
+    "series_next",
+    { description: "The next part of a series: a new deck with the same look and accounts, linked to the last one, with a 'Part N' label on its cover (label for another language, e.g. 'Bölüm {part}'). The first deck becomes part 1. Write the new part's slides.", inputSchema: { id: z.string().describe("the last part (or the deck that starts the series)"), slides: z.array(slideSchema).min(1).max(35), topic: z.string().max(200).optional(), of: z.number().int().min(2).max(99).optional(), label: z.string().max(40).optional(), when: z.string().optional() } },
+    wrap(async (a: { id: string; slides: Slide[]; topic?: string; of?: number; label?: string; when?: string }, ws) => {
+      const deck = seriesNext(ws, a.id, a.slides, a);
+      const lint = await lintDeck(ws, deck);
+      const first = deck.series!.part === 2 ? loadDeck(ws, deck.series!.id) : undefined;
+      return [json({ id: deck.id, series: deck.series, errors: lint.errors, warnings: lint.warnings }), ...(first && first.status === "draft" ? [text(`Part 1 (${first.id}) now has the series label on its cover: render it again, and make its preview or video again if you made them.`)] : [])];
+    }),
+  );
+
+  server.registerTool(
+    "series_list",
+    { description: "Series and their parts, in order, with status and times." },
+    wrap(async (_a, ws) => [json(listSeries(ws))]),
+  );
+
+  server.registerTool(
+    "deck_translate",
+    { description: "The same deck in another language: give every slide's translated words in order (kinds and list lengths must match); images and crops stay. A new deck, id <deck>-<language>. In a Spec repo, brand_context lists the store's languages.", inputSchema: { id: z.string(), language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/), slides: z.array(slideSchema.partial()).min(1).max(35), caption: z.string().max(4000).optional(), hashtags: z.array(z.string()).max(30).optional(), accounts: z.array(z.string()).optional(), when: z.string().optional() } },
+    wrap(async (a: { id: string; language: string; slides: Partial<Slide>[]; caption?: string; hashtags?: string[]; accounts?: string[]; when?: string }, ws) => {
+      const deck = translateDeck(ws, a.id, a.language, a);
+      const lint = await lintDeck(ws, deck);
+      return [json({ id: deck.id, language: deck.language, errors: lint.errors, warnings: lint.warnings }), text("Render it and look: other scripts can need a theme with TikTok Sans or Inter.")];
+    }),
+  );
+
+  server.registerTool(
+    "deck_repost",
+    { description: "Post a deck that did well again, at least 30 days later, with a hook nobody has seen (required) and optionally the middle slides in a new order. insights lists candidates.", inputSchema: { id: z.string(), hook: z.string().min(1).max(400), order: z.array(z.number().int().min(0)).optional().describe("every slide index once, cover first"), min_days: z.number().int().min(7).max(365).optional() } },
+    wrap(async (a: { id: string; hook: string; order?: number[]; min_days?: number }, ws) => {
+      const deck = repostDeck(ws, a.id, a.hook, a);
+      return [json({ id: deck.id, repost_of: deck.repost_of })];
+    }),
+  );
+
+  // ---------- screenshots, brand kit ----------
+  server.registerTool(
+    "app_screenshots",
+    { description: "The app's own screenshots, imported to use in a screenshot slide (kind screenshot, image = the ref): from appeeky/screenshots in a Spec repo, otherwise from the App Store listing. Returns a sheet to pick from.", inputSchema: { limit: z.number().int().min(1).max(10).optional(), locale: z.string().optional() } },
+    wrap(async (a: { limit?: number; locale?: string }, ws) => {
+      const r = await appScreenshots(ws, a);
+      const { readFileSync } = await import("node:fs");
+      const sheet = await contactSheet(r.images.map((m) => readFileSync(join(ws.dir, "images", m.ref))), "9:16", Math.min(r.images.length, 5), r.images.map((m, i) => `${i + 1}. ${m.ref}`));
+      return [json({ source: r.source, images: r.images.map((m) => ({ ref: m.ref, width: m.width, height: m.height, note: m.note })) }), { type: "image", data: sheet.toString("base64"), mimeType: "image/jpeg" }];
+    }),
+  );
+
+  server.registerTool(
+    "brand_kit",
+    { description: "Brand colours, fonts and logo from the app's website (url, or the App Store seller site), plus colours named in a Spec playbook. Shows a proposal with contrast checked; apply: true saves the colours and imports the logo as the icon. Show the proposal to the user before applying.", inputSchema: { url: z.string().optional(), apply: z.boolean().optional() } },
+    wrap(async (a: { url?: string; apply?: boolean }, ws) => [json(await brandKit(ws, a))]),
+  );
+
+  server.registerTool(
+    "image_license",
+    { description: `Record who may post an image: own (the user's), licensed (bought or permission given), cc0, pdm, by-4.0… or unknown. Images with an unknown license cannot be published. Only set what the user tells you.`, inputSchema: { ref: z.string(), license: z.enum(LICENSES), author: z.string().max(200).optional(), note: z.string().max(300).optional() } },
+    wrap(async (a: { ref: string; license: string; author?: string; note?: string }, ws) => [json(setImageLicense(ws, a.ref, a.license, a))]),
+  );
+
+  // ---------- ideas ----------
+  server.registerTool(
+    "ideas_collect",
+    { description: "Fill the idea queue from what is already known: questions in comments, wishes and praise in reviews, the listing's features, playbook wins, channel topics not used yet. Nothing is sent anywhere.", inputSchema: { offline: z.boolean().optional(), limit: z.number().int().min(1).max(50).optional() } },
+    wrap(async (a: { offline?: boolean; limit?: number }, ws) => {
+      const r = await collectIdeas(ws, a);
+      return [json(r), text("Pick one with the user, write a deck from it (deck_create with idea: <id>), and stay true to the evidence.")];
+    }),
+  );
+
+  server.registerTool(
+    "ideas_list",
+    { description: "The idea queue, newest first.", inputSchema: { status: z.enum(["new", "used", "skipped"]).optional() } },
+    wrap(async (a: { status?: "new" | "used" | "skipped" }, ws) => [json(readIdeas(ws).filter((i) => !a.status || i.status === a.status).reverse())]),
+  );
+
+  server.registerTool(
+    "idea_add",
+    { description: "Add an idea the user gave (or one from viral_search patterns) to the queue.", inputSchema: { text: z.string().min(1).max(400), source: z.string().max(40).optional(), evidence: z.string().max(600).optional() } },
+    wrap(async (a: { text: string; source?: string; evidence?: string }, ws) => [json(addIdeas(ws, [{ text: a.text, source: a.source ?? "user", ...(a.evidence ? { evidence: a.evidence } : {}) }]))]),
+  );
+
+  server.registerTool(
+    "idea_update",
+    { description: "Mark an idea used (with its deck) or skipped.", inputSchema: { id: z.string(), status: z.enum(["new", "used", "skipped"]), deck: z.string().optional() } },
+    wrap(async (a: { id: string; status: "new" | "used" | "skipped"; deck?: string }, ws) => [json(updateIdea(ws, a.id, a))]),
+  );
+
+  // ---------- preview and video ----------
+  server.registerTool(
+    "deck_preview",
+    { description: "A page that shows the rendered deck on a phone (swipe, caption, TikTok's buttons on a toggle): renders/preview.html. gif adds a small looping preview.gif for a pull request or a chat.", inputSchema: { id: z.string(), gif: z.boolean().optional() } },
+    wrap(async (a: { id: string; gif?: boolean }, ws) => {
+      const r = await previewDeck(ws, a.id, a);
+      return [json(r), text(`Open ${r.html} in a browser.`)];
+    }),
+  );
+
+  server.registerTool(
+    "deck_video",
+    { description: "The rendered deck as a short MP4 (renders/video.mp4) for Reels, Shorts or a TikTok video: each slide for seconds (default 2.5), a soft fade, 9:16, no sound (add music in the app). Needs ffmpeg on the machine.", inputSchema: { id: z.string(), seconds: z.number().min(1).max(10).optional(), fade: z.number().min(0).max(1).optional(), size: sizeSchema.optional() } },
+    wrap(async (a: { id: string; seconds?: number; fade?: number; size?: "4:5" | "1:1" | "9:16" }, ws) => [json(await renderVideo(ws, a.id, a))]),
   );
 
   return server;

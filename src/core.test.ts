@@ -25,6 +25,13 @@ describe("text", () => {
     expect(markupError("an *open star")).toMatch(/unclosed/);
   });
 
+  it("starts a new line at a line break and only there", () => {
+    const role = getTheme("clean-note")!.body;
+    const text = (l: { text: string }[]) => l.map((r) => r.text).join("");
+    expect(wrap(role, "Notice it. Name it.\nThen let it pass.", 40, 900).lines.map(text)).toEqual(["Notice it. Name it.", "Then let it pass."]);
+    expect(wrap(role, "One\n two three", 40, 900).lines.map(text)).toEqual(["One", "two three"]);
+  });
+
   it("wraps within the width and keeps accents across lines", () => {
     const role = getTheme("tiktok-classic")!.display;
     const w = wrap(role, "this is *a long accented phrase* that has to wrap", 80, 500);

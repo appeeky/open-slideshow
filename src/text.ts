@@ -97,7 +97,8 @@ function pieces(runs: Run[], upper: boolean, locale?: string): Piece[] {
         flush();
         pendingNewline = true;
       } else if (/\s/u.test(ch)) {
-        const nl: boolean = pendingNewline;
+        // A new line carries over a space typed right after it, not past the next word.
+        const nl: boolean = pendingNewline && !cur.length;
         flush();
         pendingNewline = nl;
         pendingSpace = !nl;

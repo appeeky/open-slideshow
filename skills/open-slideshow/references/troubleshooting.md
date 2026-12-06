@@ -24,6 +24,16 @@ Every tool error says what went wrong. Most also say the fix. This list covers t
 | `deck x is already published` | Make a new deck. |
 | `not rendered yet` / `changed since it was rendered` / `render … is missing` | Call `deck_render`, look at the sheet again, then publish. |
 | `fix these first: …` | Lint errors block publishing. Fix them (`review.md`). |
+| `making a video needs ffmpeg` | The user installs ffmpeg (the message says how), or sets `FFMPEG_PATH`. Ask before installing anything. |
+| `ffmpeg failed: …` | Read the last lines. Usually a slide file is missing: render again. |
+| `wait N days before posting it again` / `was used before` | Reposts need 30 days and a hook people have not seen. |
+| `the translation has N slides` / `is a … in the original but …` | `deck_translate` needs every slide, in order, with the same kinds and list lengths. |
+| `each hook must be different` | Each `hook_test` hook must differ from the cover and from each other. |
+| `the series has N parts` | All parts exist. Start a new series, or ask the user. |
+| `no idea x` | `ideas_list` shows the ids. |
+| `no colours found` / `give the app's website` / `names no website` | Pass `url`, or set colours with `brand_set`. |
+| `… refused to be read (HTTP 403)` | The site blocks automated reads. Try later, or ask the user for the brand colours. |
+| `no screenshots in this repo and no App Store id` | `image_import` a screenshot the user sends, or set the App Store id. |
 
 ## Images
 
@@ -33,7 +43,7 @@ Every tool error says what went wrong. Most also say the fix. This list covers t
 | `limiting requests (HTTP 429)` | Wait a minute, or pick another photo or provider. |
 | `download failed: HTTP 404/403` | The photo is gone or blocked. Pick another one. |
 | `SVG images are not accepted` / `format … not accepted` | Convert to PNG or JPEG first. |
-| `image is too small` | Use at least 600 px. Screenshots from a phone are fine. |
+| `image is too small` | Under 200 px. Use a bigger image; 600 px or more for a photo behind the words. Screenshots from a phone are fine. |
 | `larger than 25 MB` | Resize or export a smaller JPEG. |
 | `set UNSPLASH_ACCESS_KEY` / `set PEXELS_API_KEY` | Use Openverse, or the user adds their key to their environment and restarts the agent. |
 | `give exactly one of hit, url or path` | Pass only one. |

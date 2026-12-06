@@ -52,3 +52,13 @@ brand_set { brand: { one_liner, audience, tone: [...], claims_never: [...], cta 
 - Brand colours (`colors: {bg, fg, accent}`) replace a page theme's colours. On photo themes only the accent changes.
 - Lint checks contrast. A `contrast` error means the text will not read on a phone. Pick darker text or a lighter page; do not ignore it.
 - `brand_set { brand: { icon } }` needs a ref from `image_import`, not a path or URL.
+
+## Brand kit from the website
+
+`brand_kit { url }` reads the app's website (or, without `url`, the seller site on its App Store listing, and in a Spec repo any colours in `appeeky/playbook.md`) and proposes:
+
+- colours: background, text and accent, with text contrast checked;
+- the fonts the site uses, and the theme closest to them;
+- the logo (Apple touch icon, a large icon, or the share image).
+
+Show the proposal to the user first. `brand_kit { apply: true }` saves the colours and, if there is no icon yet, imports the logo as the icon (license `own`). Only public https pages are read.
