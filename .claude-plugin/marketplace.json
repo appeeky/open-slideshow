@@ -1,0 +1,15 @@
+{
+  "name": "open-slideshow",
+  "description": "open-slideshow: TikTok slideshows and Instagram carousels made by your coding agent.",
+  "owner": {
+    "name": "Appeeky",
+    "url": "https://appeeky.com"
+  },
+  "plugins": [
+    {
+      "name": "open-slideshow",
+      "source": "./",
+      "description": "TikTok photo slideshows and Instagram carousels for your app: your agent writes, open-slideshow renders, checks and publishes."
+    }
+  ]
+}

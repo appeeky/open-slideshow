@@ -1,0 +1,52 @@
+---
+name: open-slideshow
+description: Make TikTok photo slideshows and Instagram carousels for the user's app with open-slideshow. Write the slides in the brand's voice, pick a theme and a template, find photos, render, check, then export, post or schedule. Use when the user asks for a slideshow, carousel, photo post, TikTok or Instagram content, a posting plan, or to schedule posts.
+---
+
+# open-slideshow
+
+You write the words. open-slideshow renders the slides on this machine, checks them, and publishes them. It never calls a model: you are the model. Use the MCP tools (`open-slideshow` server). The `open-slideshow` CLI does the same things from a terminal.
+
+Detailed guides live next to this file in `references/`. Read the one you need, or call the `guide` tool with its topic. Do not load them all up front.
+
+| Topic | When |
+|---|---|
+| `brand` | Before the first deck in a workspace, when brand facts are missing, or the user corrects the voice |
+| `writing` | Writing or rewriting any slide, hook or caption; what already works on TikTok (`viral_search`) |
+| `templates` | Choosing a template, or a deck that does not fit one |
+| `images` | Finding, importing or crediting photos; the user's own images |
+| `languages` | Any deck not in English, or mixed scripts |
+| `review` | After every render; what each lint code means and how to fix it |
+| `publishing` | Export, Photos, posting through Appeeky, Spec drafts, scheduling one post |
+| `channels` | Recurring posting plans, due slots, automatic posting |
+| `troubleshooting` | Any error message from a tool |
+
+## The flow, every time
+
+1. **Brand.** Call `brand_context`. Follow it. If it lists **Missing** facts, ask those questions in one message, then save the answers with `brand_set`. Do not write slides on guesses.
+2. **Theme.** If the user has not picked one yet, call `themes_preview` and show the picture. Save the choice with `brand_set default_theme`. Do not ask again for every deck.
+3. **What works.** For a new topic, or when the user asks, call `viral_search` (Appeeky key, $0.01 a search) and read the top covers before writing. See the `writing` guide.
+4. **Template.** Suggest one or two from `templates_list` that fit the topic and say why in one line. Show `templates_preview` if the user wants to see them.
+5. **Write.** Call `deck_create` with `template`, `language`, `topic`, the slides, the caption and the hashtags. Set `accounts` when you know where it goes.
+6. **Images.** Photo themes need a photo on every slide except the app slide. Use `image_search`, then `image_import`, then put the returned `ref` in each slide's `image`.
+7. **Render and look.** Call `deck_render` and look at the sheet yourself, slide by slide. Fix errors and real problems with `deck_update`, then render again. Show the user the sheet.
+8. **Publish with a yes.** Call `deck_publish` without `confirm`, show the user what would happen, and call it again with `confirm: true` only after they say yes.
+
+## Never
+
+- Publish, post or schedule without the user's yes for this deck. A channel the user explicitly set to post automatically is the only exception (see the `channels` guide).
+- Invent facts. That covers numbers, results, prices, features, reviews, testimonials, quotes and "studies show". Use only `brand_context` and what the user told you.
+- Use a claim from `claims_never`, a word from `words_to_avoid`, or a hook (or its angle) that `brand_context` lists as used.
+- Use an image whose license is unknown, unless the user says they own it or have the right to post it.
+- Put words in a real person's mouth, or imitate a real person or brand.
+- Edit a published deck. Make a new one.
+- Edit Appeeky Spec's own files (`appeeky.spec.yaml`, `appeeky/playbook.md`, listings). Suggest the change to the user instead.
+- Write API keys into any file, or ask the user to paste one in the chat. Keys come only from the user's environment.
+
+## Small things that matter
+
+- Words in `*stars*` get the accent colour. Use it on 1–3 words per slide, the words that carry the point.
+- A tip slide numbers itself. Do not type "1." in the title. Use `number` only to count down (ranking).
+- One idea per slide, under ~25 words. The hook is under 10 words.
+- Show every picture a tool returns (theme sheet, template sheet, render sheet, image search thumbnails, viral covers) to the user. Do not describe it instead.
+- When something fails, read the message. It says what to do. If it does not, see the `troubleshooting` guide.

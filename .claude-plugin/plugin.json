@@ -1,0 +1,9 @@
+{
+  "name": "open-slideshow",
+  "description": "TikTok photo slideshows and Instagram carousels for your app: your agent writes, open-slideshow renders, checks and publishes.",
+  "version": "0.1.0",
+  "author": { "name": "Appeeky", "url": "https://appeeky.com" },
+  "homepage": "https://appeeky.com/?product=open-slideshow",
+  "license": "MIT",
+  "keywords": ["tiktok", "instagram", "slideshow", "carousel", "marketing"]
+}

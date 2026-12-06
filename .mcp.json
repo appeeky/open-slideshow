@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "open-slideshow": { "command": "npx", "args": ["-y", "@appeeky/open-slideshow", "mcp"] }
+  }
+}

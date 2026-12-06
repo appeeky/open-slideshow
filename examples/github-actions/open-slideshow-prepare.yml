@@ -1,0 +1,40 @@
+# Every Monday, your agent prepares the week's slideshows and opens a pull request.
+# Nothing is posted here: you review the sheets in the pull request and merge.
+# Copy to .github/workflows/ in the repo that holds your open-slideshow folder.
+# Secrets: ANTHROPIC_API_KEY (or use claude_code_oauth_token instead).
+name: open-slideshow prepare
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Prepare next week's posts with open-slideshow. Call guide("channels") first.
+            Run plan for 7 days, write a deck for every due slot, render it, look at the sheet,
+            fix every lint error, and assign it to its slot. Do not publish anything.
+          claude_args: >-
+            --mcp-config '{"mcpServers":{"open-slideshow":{"command":"npx","args":["-y","@appeeky/open-slideshow","mcp"]}}}'
+            --allowedTools mcp__open-slideshow
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: open-slideshow/next-week
+          title: Slideshows for next week
+          body: |
+            Your agent prepared next week's decks. Look at each `renders/sheet.jpg`.
+            Merging schedules them in Appeeky at their times.
