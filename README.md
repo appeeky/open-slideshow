@@ -31,32 +31,67 @@ Every picture below was written by an agent and rendered by open-slideshow. The 
 **In Japanese** · `soft-shadow`, lines broken between phrases, not inside words
 ![Japanese slideshow in the soft-shadow theme](assets/examples/asa.jpg)
 
-## What your agent gets
+## What's included
 
-- **10 themes**, from TikTok-style outlined captions to editorial pages. Your agent shows you all of them in one picture and you pick once.
-- **14 templates**: tips, mistakes, story, before / after, ranking, quotes, checklist, myth vs fact, this instead of that, things I wish I knew, how-to, comparison, POV and hot takes. Each one sets which slides go in which order and what to write on each, with example hooks. A preview shows all of them in your theme.
-- **Your brand, before every deck.** The agent reads what your app does, who it is for, the tone, the claims you never make and every hook you already used. It asks you for anything that is missing.
-- **What already works.** With an Appeeky key, your agent finds the most liked TikTok slideshows on your topic, reads their hooks and writes its own on the angles that work ($0.01 a search from your Appeeky balance).
-- **Checks before you post**:
-  - text that does not fit, or a glyph a font cannot draw;
-  - missing images, or photos without a credit;
-  - platform limits;
-  - phrases that sound machine-written;
-  - hooks you already used;
-  - words under TikTok's buttons and caption, small text, and photos too bright or busy behind the words;
-  - images nobody has said you may post.
-- **Your language.** Fonts for Latin, Cyrillic, Greek and Vietnamese ship with open-slideshow. Fonts for Japanese, Chinese, Korean, Arabic, Hebrew, Thai and Hindi download once, the first time a deck needs them.
-- **Photos** from Openverse with no key (CC0, public domain or CC BY), from Unsplash or Pexels with your own key, or from your own files.
-- **Your app on screen.** A screenshot slide puts the app's own screen in a phone. Your agent finds the screenshots in your repo or on your App Store listing.
-- **Your brand kit** from your website: colours (with contrast checked), fonts and logo, proposed before anything is saved.
-- **Learning from results.** Views, likes, shares and saves come back to each deck. Your agent sees which templates, themes, hook kinds and posting times beat your usual post, and writes the next deck from that.
-- **Hook tests.** The same deck with two to five covers, posted on different days. A winner is called only once each has enough views.
-- **Series, translations and reposts.** Part 2 with the same look and a "Part 2/3" label; the same deck in another language with the same photos; a deck that did well posted again after 30 days with a new hook.
-- **An idea queue** filled from what people already say: questions in comments, wishes and praise in reviews, your listing's features.
-- **Preview and video.** A page that shows the deck on a phone with TikTok's buttons on a toggle, a GIF for a pull request, and an MP4 for Reels and Shorts (with ffmpeg).
-- **A posting calendar**: days, a time window or fixed times, with time zones and clock changes handled.
-- **Posting is up to you.** Export the images, add them to Photos on macOS and post from your phone, or post and schedule through [Appeeky](https://appeeky.com) with your own key.
-- **Detailed skills.** A short flow plus fourteen guides cover brand, writing, templates, images, languages, review (every lint code), publishing, channels, results, series, screenshots, video, ideas and troubleshooting (every error message). The agent reads a guide only when it needs one.
+Everything runs on your machine. The **Needs** column says when something needs more than open-slideshow itself.
+
+### Write
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| Brand context | Before every deck the agent reads what your app does, who it is for, the tone, the claims you never make and every hook you already used, and asks for what is missing | `brand_context`, `brand_set` | |
+| Brand kit | Colours (contrast checked), fonts and logo from your website, proposed before anything is saved | `brand_kit` | |
+| 14 templates | Tips, mistakes, story, before / after, ranking, quotes, checklist, myth vs fact, this instead of that, things I wish I knew, how-to, comparison, POV, hot takes. Each sets the slide order, what goes on each slide and example hooks | `templates_list`, `templates_preview` | |
+| Idea queue | Ideas from questions in comments, wishes and praise in reviews, your listing's features and channel topics, with the words behind each | `ideas_collect`, `ideas_list`, `idea_add` | |
+| What already works | The most liked TikTok slideshows on your topic, to study their hooks ($0.01 a search) | `viral_search` | Appeeky key |
+| Languages | Latin, Cyrillic, Greek and Vietnamese built in; Japanese, Chinese, Korean, Arabic, Hebrew, Thai and Hindi download once | | |
+
+### Design
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| 10 themes | TikTok-style outlined captions to editorial pages, all in one picture so you pick once | `themes_preview` | |
+| Photos | Search and import, with license and author kept: Openverse (no key), Unsplash, Pexels, or your own files | `image_search`, `image_import` | Unsplash or Pexels key (optional) |
+| Screenshot slides | Your app's own screen inside a phone, from your repo or your App Store listing | `app_screenshots` | |
+| Preview | The deck on a phone you can swipe, with TikTok's buttons on a toggle, plus a GIF for a pull request | `deck_preview` | |
+| Video | The slides as an MP4 for Reels and Shorts | `deck_video` | ffmpeg |
+
+### Check
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| Lint before posting | Text that does not fit, missing glyphs, platform limits, phrases that sound machine-written, hooks you already used | `deck_render`, `deck_lint` | |
+| Readability | Words under TikTok's buttons and caption, small text, photos too bright or busy behind the words; a sheet with TikTok's buttons drawn on | `deck_render` (`safe_zones`) | |
+| Image rights | Every image keeps its license; one nobody said you may post blocks publishing | `image_license` | |
+
+### Post
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| Export | The images, caption and credits in a folder | `deck_publish` | |
+| Photos | The images in a Photos album, to post from your phone with a trending sound | `deck_publish` | macOS |
+| Post and schedule | To your TikTok and Instagram accounts, now or at a time | `deck_publish` | Appeeky or Postiz key |
+| Spec draft | A draft file that Appeeky Spec sends after review | `deck_publish` | Appeeky Spec repo |
+| Posting calendar | Channels with days, a time window or fixed times, time zones handled; a weekly run on GitHub Actions | `channel_save`, `plan`, `due` | |
+
+### Learn
+
+| Feature | What it does | Tools | Needs |
+|---|---|---|---|
+| Results | Views, likes, comments, shares and saves back on each deck, or typed in for posts made from your phone | `results_sync`, `results_record` | Appeeky key or Spec repo for automatic sync |
+| Insights | Which templates, themes, hook kinds and posting times beat your usual post, the best hooks, decks worth posting again | `insights` | |
+| Hook tests | The same deck with up to five covers, posted on different days; a winner only once each has enough views | `hook_test` | |
+| Series | Part 2 with the same look and a "Part 2/3" label | `series_next`, `series_list` | |
+| Translations | The same deck in another language with the same photos | `deck_translate` | |
+| Reposts | A deck that did well, again after 30 days with a new hook | `deck_repost` | |
+
+### For your agent
+
+| Feature | What it does |
+|---|---|
+| MCP server | Every tool above, for Claude Code, Codex, Cursor or any MCP client |
+| Skill | A short flow plus fourteen guides (brand, writing, templates, images, languages, review, publishing, channels, results, series, screenshots, video, ideas, troubleshooting), read only when needed |
+| CLI | The same things from a terminal or CI (`open-slideshow help`) |
 
 ## Set up your agent
 
