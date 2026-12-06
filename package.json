@@ -1,6 +1,6 @@
 {
   "name": "@appeeky/open-slideshow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Make TikTok and Instagram slideshows with the coding agent you already use. Local renderer, CLI and MCP server.",
   "license": "MIT",
   "type": "module",
