@@ -31,12 +31,15 @@ export function specScreenshotFiles(ws: Workspace, locale?: string): string[] {
   return [];
 }
 
+export const fullSize = (u: string) => u.replace(/\/\d+x\d+bb\.(jpg|png|webp)$/, "/1290x2796bb.$1");
+
 /** iPhone screenshots from the App Store listing (Apple's public lookup). */
 export async function appStoreScreenshotUrls(id: string, country = "us"): Promise<string[]> {
   const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(id)}&country=${encodeURIComponent(country)}&entity=software`, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new UserError(`App Store lookup: HTTP ${res.status}`);
   const data = (await res.json()) as { results?: { screenshotUrls?: string[] }[] };
-  return data.results?.[0]?.screenshotUrls ?? [];
+  // The lookup gives small thumbnails; the same path with a larger size returns the original (capped at its real size).
+  return (data.results?.[0]?.screenshotUrls ?? []).map(fullSize);
 }
 
 /**

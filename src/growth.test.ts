@@ -131,12 +131,43 @@ describe("learning from results", () => {
     expect(r.repost_candidates.map((c) => c.deck)).toEqual(["a", "b"]);
   });
 
+  it("syncs decks posted through Appeeky with the API's analytics shape", async () => {
+    const ws = standalone();
+    const d = newDeck(ws, { id: "ap", slides: base() });
+    saveDeck(ws, { ...d, status: "published", published: [{ provider: "appeeky", at: "2026-11-01T10:00:00Z", render_hash: "h", post_id: "p-1" }] });
+    // GET /v1/social/posts/:id/analytics → { analytics: SocialPostAnalyticsItem[] }; Instagram reports impressions.
+    const r = await syncResults(ws, async (id) => {
+      expect(id).toBe("p-1");
+      return [
+        { platform: "tiktok", platformPostId: "7", analytics: { likes: 12, comments: 1, shares: 0, reposts: 0, impressions: 0, clicks: 0, views: 840, reach: 0, saves: 3 }, capturedAt: null, error: null },
+        { platform: "instagram", platformPostId: "8", analytics: { likes: 5, impressions: 300, saves: 1, extra: { x: 1 } }, capturedAt: null, error: null },
+      ] as never;
+    });
+    expect(r.updated.map((u) => [u.platform, u.metrics.views])).toEqual([["tiktok", 840], ["instagram", 300]]);
+  });
+
   it("describes hooks and calls hook tests only with enough views", () => {
     expect(hookTraits("POV: it's 3am and you're awake?")).toEqual(expect.arrayContaining(["number in the hook", "question hook", "POV hook", "speaks to 'you'"]));
     expect(experimentVerdict([{ deck: "a", hook: "x", views: 100 }, { deck: "b", hook: "y", views: 90 }]).winner).toBeUndefined();
     expect(experimentVerdict([{ deck: "a", hook: "x", views: 2000 }, { deck: "b", hook: "y", views: 900 }]).winner).toBe("a");
     expect(experimentVerdict([{ deck: "a", hook: "x", views: 1000 }, { deck: "b", hook: "y", views: 950 }]).verdict).toContain("no clear winner");
     expect(experimentVerdict([{ deck: "a", hook: "x", views: 1000 }, { deck: "b", hook: "y" }]).verdict).toContain("waiting");
+  });
+
+  it("keeps numbers for posted decks only and counts a hook test's design once", () => {
+    const ws = standalone();
+    newDeck(ws, { id: "draft", slides: base() });
+    expect(() => recordResult(ws, "draft", { views: 10 })).toThrow(/not published/);
+    newDeck(ws, { id: "t", slides: base("5 sleep mistakes you make"), template: "mistakes" });
+    const [a, b] = hookTest(ws, "t", ["Why is sleep so hard for me"]);
+    for (const [d, views] of [[a!, 2000], [b!, 500]] as const) {
+      saveDeck(ws, { ...loadDeck(ws, d.id), status: "published", published: [{ provider: "export", at: "2026-09-02T18:30:00Z", render_hash: "h" }] });
+      recordResult(ws, d.id, { platform: "tiktok", views });
+    }
+    published(ws, "s", "My nights after one boring year", 1000, { template: "story" });
+    const mistakes = insights(ws, new Date("2026-12-01T00:00:00Z")).groups.find((g) => g.by === "template" && g.value === "mistakes");
+    // One deck in a group is not shown; counted twice, the variant would have made it two.
+    expect(mistakes).toBeUndefined();
   });
 
   it("adds what worked to the brand context", async () => {

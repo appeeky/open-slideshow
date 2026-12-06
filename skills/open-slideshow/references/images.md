@@ -31,7 +31,7 @@ Avoid photos that:
 - `url`: an https image the user gave. Its license is "unknown" unless you pass `license` and `author`. Use it only if the user owns it or has the right to post it, and ask if unsure.
 - `path`: a file on this machine, such as the user's photo, a screenshot, or an image another tool generated. Its license is "own".
 - Imports are re-encoded to JPEG. EXIF data, including GPS location, is removed. The same image imported twice gets the same ref.
-- Refused: SVG, files over 25 MB, images under 600 px on the short side, non-images, http (not https), local or private network addresses.
+- Refused: SVG, files over 25 MB, images under 200 px on a side, non-images, http (not https), local or private network addresses.
 
 ## Placing
 

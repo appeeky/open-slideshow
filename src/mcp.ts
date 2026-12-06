@@ -415,7 +415,8 @@ export function createServer(): McpServer {
     wrap(async (a: { id: string; slides: Slide[]; topic?: string; of?: number; label?: string; when?: string }, ws) => {
       const deck = seriesNext(ws, a.id, a.slides, a);
       const lint = await lintDeck(ws, deck);
-      return [json({ id: deck.id, series: deck.series, errors: lint.errors, warnings: lint.warnings })];
+      const first = deck.series!.part === 2 ? loadDeck(ws, deck.series!.id) : undefined;
+      return [json({ id: deck.id, series: deck.series, errors: lint.errors, warnings: lint.warnings }), ...(first && first.status === "draft" ? [text(`Part 1 (${first.id}) now has the series label on its cover: render it again, and make its preview or video again if you made them.`)] : [])];
     }),
   );
 

@@ -106,6 +106,7 @@ async function appStoreReviews(id: string, country: string): Promise<ReviewRow[]
 }
 
 const QUESTION = /\?|\b(how do|how can|does it|can it|is there|what about|why)\b/i;
+const COMPLAINT = /\b(cancel|refund|charged|scam|rip ?off|subscription trap|crash(es|ed)?|bug(gy)?|broken|doesn.?t work|waste)\b/i;
 const WISH = /\b(wish|please add|would love|need(s)? a|missing|feature request|should have|add an? )\b/i;
 
 /**
@@ -120,9 +121,12 @@ export async function collectIdeas(ws: Workspace, opts: { offline?: boolean; lim
   const reviews = ws.spec ? specReviews(ws) : ws.settings.app.app_store_id && !opts.offline ? await appStoreReviews(ws.settings.app.app_store_id, ws.settings.app.country) : [];
   for (const r of reviews) {
     const words = `${r.title ?? ""} ${r.body ?? ""}`.trim();
-    if (words.length < 25) continue;
-    if (WISH.test(words)) found.push({ text: `Answer a wish from reviews: ${clip(r.title || r.body || "", 90)}`, source: "review", evidence: clip(words, 500) });
-    else if ((r.rating ?? 0) >= 5 && words.length > 60) found.push({ text: `What one user loves, told as a story: ${clip(r.title || r.body || "", 90)}`, source: "review", evidence: clip(words, 500) });
+    if (words.length < 25 || COMPLAINT.test(words)) continue;
+    // A short title ("Try it!") says nothing; the first sentence of the review does.
+    const gist = clip((r.title ?? "").length >= 18 ? r.title! : (r.body ?? r.title ?? "").split(/(?<=[.!?])\s/)[0]!, 90);
+    const wish = `${r.title ?? ""}. ${r.body ?? ""}`.split(/(?<=[.!?])\s+/).find((x) => WISH.test(x));
+    if (wish) found.push({ text: `Answer a wish from reviews: ${clip(wish.trim(), 110)}`, source: "review", evidence: clip(words, 500) });
+    else if ((r.rating ?? 0) >= 5 && words.length > 60) found.push({ text: `What one user loves, told as a story: ${gist}`, source: "review", evidence: clip(words, 500) });
   }
 
   if (ws.spec?.comments_file && existsSync(ws.spec.comments_file)) {

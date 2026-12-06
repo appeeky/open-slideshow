@@ -23,4 +23,4 @@ They are saved with license `own`. A screenshot the user sends can be imported w
 - Pick the screen that shows the point of the slide, not the home screen.
 - Store screenshots often have marketing text and frames on them already. Prefer a plain screen; if only marketed ones exist, use one whose words do not fight the slide's.
 - Keep the title short. Long text makes the phone small and lint warns `small-screenshot`.
-- The `templates` with an app slide take an optional screenshot slide before it; `how-to` takes one for a step.
+- Every template with an app slide takes up to two screenshot slides before it.

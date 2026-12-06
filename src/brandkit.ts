@@ -19,6 +19,7 @@ export async function fetchText(raw: string, max = MAX_PAGE): Promise<{ url: str
       current = new URL(loc, url).toString();
       continue;
     }
+    if (res.status === 401 || res.status === 403 || res.status === 429) throw new UserError(`${url.hostname} refused to be read (HTTP ${res.status}); try again later, or give the brand colours with brand_set colors`);
     if (!res.ok) throw new UserError(`${url.hostname}: HTTP ${res.status}`);
     const chunks: Buffer[] = [];
     let total = 0;
@@ -65,7 +66,7 @@ export function fontsIn(text: string): string[] {
   const out = new Map<string, number>();
   const add = (f: string) => {
     const name = f.trim().replace(/^["']|["']$/g, "");
-    if (!name || /^(inherit|initial|sans-serif|serif|monospace|system-ui|-apple-system|blinkmacsystemfont|var\(.*|ui-[\w-]+|arial|helvetica( neue)?|segoe ui|roboto|apple color emoji|segoe ui emoji)$/i.test(name)) return;
+    if (!name || /[:;{}()]/.test(name) || name.length > 40 || /^(inherit|initial|sans-serif|serif|monospace|system-ui|-apple-system|blinkmacsystemfont|var\(.*|ui-[\w-]+|arial|helvetica( neue)?|segoe ui|roboto|apple color emoji|segoe ui emoji)$/i.test(name)) return;
     out.set(name, (out.get(name) ?? 0) + 1);
   };
   for (const m of text.matchAll(/font-family\s*:\s*([^;}"']+(?:["'][^"']+["'][^;}]*)?)/gi)) add(m[1]!.split(",")[0]!);
@@ -73,15 +74,14 @@ export function fontsIn(text: string): string[] {
   return [...out.entries()].sort((a, b) => b[1] - a[1]).map(([f]) => f).slice(0, 5);
 }
 
-/** The best logo on the page: an Apple touch icon, then a large icon, then the share image. */
+/** The best logo on the page: an Apple touch icon, then the largest icon. Never the share image: it is a banner, not a logo. */
 export function logoIn(html: string, base: string): string | undefined {
   const links = [...html.matchAll(/<link[^>]+>/gi)].map((m) => m[0]);
   const href = (tag: string) => tag.match(/href=["']([^"']+)["']/i)?.[1];
   const touch = links.find((l) => /rel=["'][^"']*apple-touch-icon/i.test(l));
   const icon = links.filter((l) => /rel=["'][^"']*icon/i.test(l)).sort((a, b) => Number(b.match(/sizes=["'](\d+)/)?.[1] ?? 0) - Number(a.match(/sizes=["'](\d+)/)?.[1] ?? 0))[0];
-  const og = html.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']/i)?.[1];
-  for (const c of [touch && href(touch), icon && href(icon), og]) {
-    if (!c || /\.svgz?(\?|$)/i.test(c)) continue;
+  for (const c of [touch && href(touch), icon && href(icon)]) {
+    if (!c || /\.(svgz?|ico)(\?|$)/i.test(c)) continue;
     try {
       return new URL(c, base).toString();
     } catch {
@@ -92,14 +92,16 @@ export function logoIn(html: string, base: string): string | undefined {
 }
 
 /** Picks a background, text and accent from the brand's colours, keeping text readable. */
-export function proposeColors(found: string[]): { colors: Colors; why: string[] } {
+export function proposeColors(found: string[], opts: { dark?: boolean } = {}): { colors: Colors; why: string[] } {
   const why: string[] = [];
+  const neutral = (h: string) => saturation(h) < 0.12;
   const vivid = found.filter((h) => saturation(h) > 0.35 && luminance(h) > 0.03 && luminance(h) < 0.85);
   const accent = vivid[0] ?? found.find((h) => luminance(h) > 0.03 && luminance(h) < 0.9) ?? "#ff4d6d";
-  const darks = found.filter((h) => luminance(h) < 0.03);
-  const lights = found.filter((h) => luminance(h) > 0.85);
-  // A light page unless the site is clearly dark.
-  const darkSite = darks.length && found.indexOf(darks[0]!) < found.indexOf(lights[0] ?? "#zzzzzz") && !lights.length;
+  // Backgrounds and text are the site's near-greys; a pastel is an accent, not a page.
+  const darks = found.filter((h) => luminance(h) < 0.03 && neutral(h));
+  const lights = found.filter((h) => luminance(h) > 0.85 && neutral(h));
+  // A light page unless the site says it is dark (its theme-color) or has no light greys at all.
+  const darkSite = !!darks.length && (opts.dark || !lights.length);
   const bg = darkSite ? darks[0]! : lights.find((h) => h !== "#ffffff") ?? "#ffffff";
   let fg = darkSite ? lights[0] ?? "#ffffff" : darks[0] ?? "#111111";
   if (contrast(fg, bg) < 4.5) {
@@ -175,10 +177,11 @@ export async function brandKit(ws: Workspace, opts: { url?: string; apply?: bool
       source = source ? `${source} + appeeky/playbook.md` : "appeeky/playbook.md";
     }
   }
-  if (!text) throw new UserError("give the app's website (url), or set the App Store id so its seller website can be read");
+  if (!text) throw new UserError(ws.settings.app.app_store_id ? "the App Store listing names no website for this app; give the website (url)" : "give the app's website (url), or set the App Store id so its seller website can be read");
   const found = colorsIn(text).map((c) => c.hex);
   if (!found.length) throw new UserError(`no colours found on ${source}; give the brand colours with brand_set colors`);
-  const { colors, why } = proposeColors(found);
+  const themeColor = text.match(/<meta[^>]+name=["']theme-color["'][^>]*content=["'](#[0-9a-fA-F]{3,6})["']/i)?.[1];
+  const { colors, why } = proposeColors(found, { dark: !!themeColor && luminance(normHex(themeColor)) < 0.03 });
   notes.push(...why);
   const fonts = fontsIn(text);
   const theme = themeForFonts(fonts);
@@ -189,12 +192,14 @@ export async function brandKit(ws: Workspace, opts: { url?: string; apply?: bool
     s.brand.colors = colors;
     if (logo && !s.brand.icon) {
       try {
-        icon = (await importImageFromUrl(ws, logo, { source: "website", license: "own", note: "brand logo" })).ref;
+        // Icons are small (a touch icon is 180 px); the app slide draws them small too.
+        icon = (await importImageFromUrl(ws, logo, { source: "website", license: "own", note: "brand logo" }, { minSize: 120 })).ref;
         s.brand.icon = icon;
       } catch (e) {
         notes.push(`the logo could not be imported (${(e as Error).message}); import it with image_import`);
       }
     }
+    if (!logo && !s.brand.icon) notes.push("no logo found on the site (only a favicon); import the app icon with image_import, or set the App Store id");
     if (theme && THEMES.some((t) => t.id === theme.theme)) notes.push(`try the ${theme.theme} theme (${theme.why})`);
     saveSettings(ws, s);
   }

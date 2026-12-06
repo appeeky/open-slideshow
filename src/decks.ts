@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { deckSchema, slideSchema, type Deck, type DeckInput, type Slide } from "./schema.js";
 import { renderDeck, renderHash, type RenderResult } from "./render.js";
-import { lintDeck, renderContext, type LintResult } from "./lint.js";
+import { lintDeck, platformsOf, renderContext, type LintResult } from "./lint.js";
+import { tiktokIssues } from "./readability.js";
 import { getTheme } from "./themes.js";
 import { deckExists, loadDeck, parseWith, readJson, rendersDir, saveDeck, uniqueDeckId, UserError, writeAtomic, type Workspace } from "./workspace.js";
 import { plainText } from "./text.js";
@@ -92,8 +93,10 @@ export async function renderDeckById(ws: Workspace, id: string): Promise<RenderO
   const manifest: Manifest = { deck: id, hash: result.hash, files: result.files, size: deck.size, theme: deck.theme, rendered_at: new Date().toISOString() };
   writeAtomic(manifestFile(ws, id), JSON.stringify(manifest, null, 2));
   if (deck.status === "draft") saveDeck(ws, { ...deck, status: "rendered" });
-  // What only a real render can see (the photo behind the words, images that failed to load).
-  for (const i of result.issues) {
+  // What only a real render can see (the photo behind the words, images that failed to load),
+  // and TikTok's buttons checked against the lines as they were drawn.
+  const drawn = platformsOf(deck).has("tiktok") ? result.lines.flatMap((l, i) => tiktokIssues(l, deck.size, i)) : [];
+  for (const i of [...result.issues, ...drawn]) {
     const list = i.level === "error" ? lint.errors : lint.warnings;
     if (![...lint.errors, ...lint.warnings].some((x) => x.code === i.code && x.slide === i.slide)) list.push({ level: i.level, code: i.code, message: i.message, slide: i.slide });
   }

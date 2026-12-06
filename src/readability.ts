@@ -37,8 +37,8 @@ export function tiktokIssues(lines: LineRect[] | undefined, size: SizeId, index:
   for (const z of tiktokZones(size)) {
     const hit = lines.filter((l) => overlaps(l, z));
     if (!hit.length) continue;
-    const fix = z.label.startsWith("like") ? "shorten the long lines or move the words up (text_position)" : "move the words toward the middle (text_position)";
-    out.push({ slide: index, level: "warning", code: "tiktok-ui", message: `slide ${index + 1}: ${hit.length} line${hit.length === 1 ? "" : "s"} of text sit under TikTok's ${z.label}; ${fix}` });
+    const fix = z.label.startsWith("like") ? `shorten the long lines (photo themes can also move the words with text_position)${size === "9:16" ? "" : ", or use 9:16"}` : "move the words toward the middle (text_position on photo themes) or cut words";
+    out.push({ slide: index, level: "warning", code: "tiktok-ui", message: `slide ${index + 1}: ${hit.length} line${hit.length === 1 ? "" : "s"} of text ${hit.length === 1 ? "sits" : "sit"} under TikTok's ${z.label}; ${fix}` });
   }
   return out;
 }

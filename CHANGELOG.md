@@ -13,6 +13,8 @@
 - `deck_preview` (a phone preview page and a GIF) and `deck_video` (an MP4, needs ffmpeg).
 - Image licenses: `image_license`; an image with an unknown license blocks publishing.
 - Fix: in a Spec repo the store listing is read from Spec's yaml files and past posts from their `text`.
+- Fix: a line break in a slide's text no longer puts every following word on its own line.
+- `tiktok-ui` is also checked against the lines as drawn; numbers can only be recorded for a published deck; hook test variants count once in insights' design groups.
 
 ## 0.1.0 (2026-12-06)
 

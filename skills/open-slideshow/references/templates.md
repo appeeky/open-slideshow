@@ -14,7 +14,7 @@ A template says which slide kinds come in which order, and what to write on each
 | `myth-fact` | cover → myth/fact ×3–6 → bridge? → app? | Beliefs people hold. Strong comments. Facts only. |
 | `instead` | cover → swap ×3–6 → bridge? → app? | Small habit changes. Easy to save. |
 | `wish-i-knew` | cover → lesson ×3–7 → bridge? → app? | Experience. Feels personal. |
-| `how-to` | cover → step ×3–7 → screen? → bridge? → app? | Doing one thing, in order. Shows the app with a screenshot. |
+| `how-to` | cover → step ×3–7 → bridge? → screen? → app? | Doing one thing, in order. Shows the app with a screenshot. |
 | `comparison` | cover → point ×2–5 → verdict → app? | Choosing between options. Fair, specific. |
 | `pov` | cover → moment ×2–5 → the fix → app? | A situation the viewer knows, in "you". |
 | `hot-takes` | cover → take ×3–6 → bridge? → app? | Opinions the user really holds. Comments. |
@@ -77,7 +77,7 @@ The app slide in every template can be preceded by a `screenshot` slide that sho
 
 **how-to**
 - Steps as actions, in order. The step is the title; how is the body.
-- One `screenshot` slide for the step where the app does the work.
+- A `screenshot` slide before the app slide shows the screen where the app does the work.
 
 **comparison**
 - One thing compared per slide. Be fair, including where the user's app is not the best pick.

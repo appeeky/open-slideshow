@@ -234,7 +234,6 @@ export const TEMPLATES: Template[] = [
     slots: [
       cover("The result and the number of steps: 'Fall asleep in 10 minutes: *4 steps*'."),
       { kinds: ["tip"], label: "steps", hint: "One step each, in order, as an action: the step as the title, how in the body.", min: 3, max: 7 },
-      { kinds: ["screenshot"], label: "screen", hint: "Optional: the app screen for a step.", min: 0, max: 1 },
       ...appEnd,
     ],
     example: (app) => [

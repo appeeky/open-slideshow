@@ -111,6 +111,8 @@ export async function syncResults(ws: Workspace, fetcher?: AnalyticsFetcher, now
 /** Numbers a person read off the app, for posts made with Photos, export or Postiz. */
 export function recordResult(ws: Workspace, id: string, metrics: Metrics & { platform?: string }, now = new Date()): Deck {
   const deck = loadDeck(ws, id);
+  if (deck.status !== "published" && !deck.published.length)
+    throw new UserError(`deck ${id} is not published; numbers belong to a posted deck (publish it with export or photos first, then post it)`);
   const clean = pick(metrics as Record<string, unknown>);
   if (!Object.keys(clean).length) throw new UserError(`give at least one of ${METRICS.join(", ")}`);
   return saveDeck(ws, upsert(deck, { at: now.toISOString(), source: "manual", platform: metrics.platform, ...clean }));
@@ -209,13 +211,16 @@ export function insights(ws: Workspace, now = new Date(), opts: { repost_after_d
     buckets.set(key, [...(buckets.get(key) ?? []), d]);
   };
   for (const d of measured) {
-    put("template", d.template, d);
-    put("theme", d.theme, d);
-    put("slides", d.slides.length <= 5 ? "5 or fewer slides" : d.slides.length <= 8 ? "6–8 slides" : "9+ slides", d);
-    put("size", d.size, d);
-    put("channel", d.channel, d);
+    // Hook test variants share everything but the cover: count their design once (variant a).
+    if (!d.variant || d.variant === "a") {
+      put("template", d.template, d);
+      put("theme", d.theme, d);
+      put("slides", d.slides.length <= 5 ? "5 or fewer slides" : d.slides.length <= 8 ? "6–8 slides" : "9+ slides", d);
+      put("size", d.size, d);
+      put("channel", d.channel, d);
+      if (d.slides.some((s) => s.kind === "screenshot")) put("slides", "shows an app screenshot", d);
+    }
     for (const t of hookTraits(hookOfDeck(d))) put("hook", t, d);
-    if (d.slides.some((s) => s.kind === "screenshot")) put("slides", "shows an app screenshot", d);
     const at = postedAt(d);
     if (at) {
       const h = new Date(at).getUTCHours();

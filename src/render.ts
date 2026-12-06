@@ -700,6 +700,8 @@ export interface RenderResult {
   safe_sheet: string;
   hash: string;
   issues: SlideIssue[];
+  /** Where each slide's lines of text landed, as drawn. */
+  lines: (LineRect[] | undefined)[];
 }
 
 export function renderHash(deck: Deck, ctx: RenderContext): string {
@@ -722,9 +724,11 @@ export async function renderDeck(deck: Deck, ctx: RenderContext, outDir: string)
   const files: string[] = [];
   const issues: SlideIssue[] = [];
   const buffers: Buffer[] = [];
+  const lines: (LineRect[] | undefined)[] = [];
   for (let i = 0; i < deck.slides.length; i++) {
     const laid = await laySlide(ctx, { deck, slide: deck.slides[i]!, index: i, tipNumber: numbers[i] });
     issues.push(...laid.issues);
+    lines.push(laid.lines);
     const jpg = await rasterize(laid.tree, deck.size);
     const name = `${String(i + 1).padStart(2, "0")}.jpg`;
     writeFileSync(join(outDir, name), jpg);
@@ -736,7 +740,7 @@ export async function renderDeck(deck: Deck, ctx: RenderContext, outDir: string)
   writeFileSync(join(outDir, "sheet.jpg"), await contactSheet(buffers, deck.size));
   const { safeZoneSlide } = await import("./readability.js");
   writeFileSync(join(outDir, "sheet-safe.jpg"), await contactSheet(await Promise.all(buffers.map((b) => safeZoneSlide(b, deck.size))), deck.size));
-  return { files, sheet: "sheet.jpg", safe_sheet: "sheet-safe.jpg", hash: renderHash(deck, ctx), issues };
+  return { files, sheet: "sheet.jpg", safe_sheet: "sheet-safe.jpg", hash: renderHash(deck, ctx), issues, lines };
 }
 
 /** All slides side by side in one image, small, for a quick look. */
