@@ -272,7 +272,7 @@ export class AppeekyClient {
     return (body.data ?? (body as unknown)) as T;
   }
 
-  /** The most liked TikTok posts for a topic (one search from the Appeeky balance). */
+  /** The most liked TikTok posts for a topic (2 API credits a search). */
   async viral(query: string, opts: { kind?: string; since?: string; limit?: number } = {}): Promise<{ posts: ViralPost[] }> {
     const q = new URLSearchParams({ q: query, kind: opts.kind ?? "slideshow", since: opts.since ?? "quarter", limit: String(opts.limit ?? 20) });
     return this.call<{ posts: ViralPost[] }>(`/viral/search?${q}`);

@@ -41,7 +41,7 @@ Usage: open-slideshow <command> [options]
   render <deck>                         render to JPEGs (decks/<deck>/renders)
   image search <query> [--provider P]   find photos (openverse, unsplash, pexels)
   image import <path|url>               bring an image in
-  viral <topic> [--kind K] [--since S]  the most liked TikTok slideshows on a topic (Appeeky, $0.01)
+  viral <topic> [--kind K] [--since S]  the most liked TikTok slideshows on a topic (Appeeky, 2 API credits)
   plan [--days N]                       next post times for enabled channels
   due                                   slots that need a deck now
   preview <deck> [--gif]                a phone preview page (renders/preview.html), optionally a GIF

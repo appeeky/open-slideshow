@@ -36,7 +36,7 @@ Detailed guides live next to this file in `references/`. Read the one you need, 
 
 1. **Brand.** Call `brand_context`. Follow it. If it lists **Missing** facts, ask those questions in one message, then save the answers with `brand_set`. Do not write slides on guesses.
 2. **Theme.** If the user has not picked one yet, call `themes_preview` and show the picture. Save the choice with `brand_set default_theme`. Do not ask again for every deck.
-3. **What works.** `brand_context` includes what worked for this app once posts are measured (`insights`). For a new topic, or when the user asks, call `viral_search` (Appeeky key, $0.01 a search) and read the top covers before writing. No topic? Offer ideas from `ideas_list` (fill it with `ideas_collect`).
+3. **What works.** `brand_context` includes what worked for this app once posts are measured (`insights`). For a new topic, or when the user asks, call `viral_search` (Appeeky key, 2 API credits a search) and read the top covers before writing. No topic? Offer ideas from `ideas_list` (fill it with `ideas_collect`).
 4. **Template.** Suggest one or two from `templates_list` that fit the topic and say why in one line. Show `templates_preview` if the user wants to see them.
 5. **Write.** Call `deck_create` with `template`, `language`, `topic`, the slides, the caption and the hashtags. Set `accounts` when you know where it goes.
 6. **Images.** Photo themes need a photo on every slide except the app slide. Use `image_search`, then `image_import`, then put the returned `ref` in each slide's `image`.

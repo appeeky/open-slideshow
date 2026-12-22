@@ -55,7 +55,7 @@ Everything runs on your machine. The **Needs** column says when something needs 
 | Brand kit | Colours (contrast checked), fonts and logo from your website, proposed before anything is saved | `brand_kit` | |
 | 14 templates | Tips, mistakes, story, before / after, ranking, quotes, checklist, myth vs fact, this instead of that, things I wish I knew, how-to, comparison, POV, hot takes. Each sets the slide order, what goes on each slide and example hooks | `templates_list`, `templates_preview` | |
 | Idea queue | Ideas from questions in comments, wishes and praise in reviews, your listing's features and channel topics, with the words behind each | `ideas_collect`, `ideas_list`, `idea_add` | |
-| What already works | The most liked TikTok slideshows on your topic, to study their hooks ($0.01 a search) | `viral_search` | Appeeky key |
+| What already works | The most liked TikTok slideshows on your topic, to study their hooks (2 API credits a search) | `viral_search` | Appeeky key |
 | Languages | Latin, Cyrillic, Greek and Vietnamese built in; Japanese, Chinese, Korean, Arabic, Hebrew, Thai and Hindi download once | | |
 
 ### Design
