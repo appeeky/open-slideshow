@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-22)
 
 - `viral_search` now uses Appeeky API credits: 2 per search, then $0.01 from the balance once the plan's credits run out. The tool description, CLI help, README and skill say so.
 
