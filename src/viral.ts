@@ -13,7 +13,7 @@ export type ViralKind = "slideshow" | "video" | "any";
 export type ViralSince = "week" | "month" | "quarter" | "half" | "any";
 
 export async function viralSearch(query: string, opts: { kind?: ViralKind; since?: ViralSince; limit?: number } = {}): Promise<ViralPost[]> {
-  if (!process.env.APPEEKY_API_KEY) throw new UserError("set APPEEKY_API_KEY (your key from appeeky.com) to search what works on TikTok; each search costs $0.01 from your Appeeky balance");
+  if (!process.env.APPEEKY_API_KEY) throw new UserError("set APPEEKY_API_KEY (your key from appeeky.com) to search what works on TikTok; each search costs 2 API credits");
   const { posts } = await new AppeekyClient().viral(query, opts);
   return posts ?? [];
 }

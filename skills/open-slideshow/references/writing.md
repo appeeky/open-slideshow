@@ -18,7 +18,7 @@ A slideshow is read in about two seconds per slide, with the thumb already movin
 
 ## What already works (viral_search)
 
-For a topic the brand has not posted about, or when the user asks what works, call `viral_search` with the words people would type into TikTok's search ("morning routine", "study tips", not "productivity content"). It needs `APPEEKY_API_KEY` and costs $0.01 from the user's Appeeky balance per search, so say so before the first one. The same search within the hour is free.
+For a topic the brand has not posted about, or when the user asks what works, call `viral_search` with the words people would type into TikTok's search ("morning routine", "study tips", not "productivity content"). It needs `APPEEKY_API_KEY` and costs 2 Appeeky API credits per search ($0.01 from the balance once the plan's credits run out), so say so before the first one. The same search within the hour is free.
 
 It returns the most liked photo slideshows from the last three months (`since` to change that), with a numbered picture of their covers. Read the covers, then note for the user, in a few lines:
 

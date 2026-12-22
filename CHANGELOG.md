@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `viral_search` now uses Appeeky API credits: 2 per search, then $0.01 from the balance once the plan's credits run out. The tool description, CLI help, README and skill say so.
+
 ## 0.2.0 (2026-12-06)
 
 - Results: `results_sync` brings views, likes, comments, shares and saves back to each deck (from Appeeky, or Spec's posts.jsonl); `results_record` saves numbers read off the app. `insights` shows what beat the usual post by template, theme, slide count, hook kind and posting time, and is part of `brand_context`.
